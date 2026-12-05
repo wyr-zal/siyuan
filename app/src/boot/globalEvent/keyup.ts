@@ -8,18 +8,16 @@ import type {App} from "../../index";
 import {Constants} from "../../constants";
 import {matchHotKey} from "../../protyle/util/hotKey";
 import {isWindow} from "../../util/functions";
+import {getSwitchTabDialog} from "./switchTabDialog";
 
 export const windowKeyUp = (app: App, event: KeyboardEvent) => {
     window.siyuan.ctrlIsPressed = false;
     window.siyuan.shiftIsPressed = false;
     window.siyuan.altIsPressed = false;
     document.body.classList.remove("body--shift-pressed");
-    const switchDialog = window.siyuan.dialogs.find(item => {
-        if (item.element.getAttribute("data-key") === Constants.DIALOG_SWITCHTAB) {
-            return true;
-        }
-    });
-    if (switchDialog && switchDialog.element.parentElement) {
+    const switchDialog = getSwitchTabDialog();
+    if (switchDialog && switchDialog.element.parentElement &&
+        !switchDialog.element.hasAttribute("data-dialog-closing")) {
         const activeHotkeys = switchDialog.element.dataset.shortcut ? [switchDialog.element.dataset.shortcut] :
             [...getKeymapBindings(window.siyuan.config.keymap.general.goToEditTabNext),
                 ...getKeymapBindings(window.siyuan.config.keymap.general.goToEditTabPrev)];

@@ -23,6 +23,7 @@ import {initHoverInput} from "../../util/hoverInput";
 import {bindGutterPointerLeave} from "./gutterPointerLeave";
 import {isInIOS} from "../../protyle/util/compatibility";
 import {scrollDraggedAVColumn} from "./avColumnDragScroll";
+import {initSwitchTabDialogCancel} from "./switchTabDialog";
 
 const KANBAN_GROUP_DRAG_TYPE = `${Constants.SIYUAN_DROP_GUTTER}NodeAttributeView${Constants.ZWSP}Group${Constants.ZWSP}`.toLowerCase();
 
@@ -274,6 +275,8 @@ export const initWindowEvent = (app: App) => {
     window.addEventListener("keydown", (event) => {
         windowKeyDown(app, event);
     });
+
+    initSwitchTabDialogCancel();
 
     window.addEventListener("blur", () => {
         window.siyuan.ctrlIsPressed = false;
