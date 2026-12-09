@@ -102,7 +102,8 @@ class App {
         }
         registerColorPickerWindow();
         registerDatePickerWindow();
-        registerServiceWorker(`${Constants.SERVICE_WORKER_PATH}?v=${Constants.SIYUAN_VERSION}`);
+        // 离线版标记会改变脚本地址，升级后立即安装新的 Service Worker。
+        registerServiceWorker(`${Constants.SERVICE_WORKER_PATH}?v=${Constants.SIYUAN_VERSION}&sw=offline-native`);
         addBaseURL();
         initHarmonyTextSelectionMenu();
         this.appId = Constants.SIYUAN_APPID;

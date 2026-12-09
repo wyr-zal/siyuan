@@ -4,7 +4,8 @@ export const registerServiceWorker = (
     options: RegistrationOptions = {
         scope: "/",
         type: "classic",
-        updateViaCache: "all",
+        // 更新检查绕过 HTTP 缓存，离线脚本升级后无需等待缓存过期。
+        updateViaCache: "none",
     },
 ) => {
     /// #if BROWSER
