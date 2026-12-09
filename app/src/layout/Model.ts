@@ -11,12 +11,22 @@ interface IConnectOptions {
     msgCallback?: (data: IWebSocketData) => void
 }
 
+const RECONNECT_DELAY = 3000;
+const BROWSER_HANDSHAKE_GRACE = 3000;
+const BROWSER_RECONNECT_STABLE = 1000;
+
 export class Model {
     public ws: WebSocket;
     public reqId: number;
     private socketDisposed = false;
     private socketType: TWS;
     private reconnectTimer: ReturnType<typeof setTimeout>;
+    private mainSocketOpened = false;
+    private browserReconnect: {
+        deadline?: number;
+        warningTimer?: ReturnType<typeof setTimeout>;
+        recoveryTimer?: ReturnType<typeof setTimeout>;
+    };
     private mainMessageQueue: {
         data: string,
         callback: (data: IWebSocketData) => void
@@ -69,6 +79,53 @@ export class Model {
         }
     }
 
+    private isReadyBrowser() {
+        if (!window.siyuan.isReady) return false;
+        const {isBrowser}: typeof import("../util/functions") = require("../util/functions");
+        if (!isBrowser()) return false;
+        const {isInMobileApp}: typeof import("../protyle/util/compatibility") = require("../protyle/util/compatibility");
+        return !isInMobileApp();
+    }
+
+    private clearBrowserReconnect() {
+        if (!this.browserReconnect) return;
+        clearTimeout(this.browserReconnect.warningTimer);
+        clearTimeout(this.browserReconnect.recoveryTimer);
+        this.browserReconnect = undefined;
+    }
+
+    private warnBrowserReconnect() {
+        const reconnect = this.browserReconnect;
+        const isObsolete = () => this.browserReconnect !== reconnect || this.ws.readyState === WebSocket.OPEN;
+        if (!reconnect || isObsolete()) return;
+        const {kernelError}: typeof import("../util/kernelFault") = require("../util/kernelFault");
+        void kernelError(isObsolete);
+    }
+
+    private waitForBrowserReconnect() {
+        if (!this.browserReconnect) {
+            this.browserReconnect = {};
+            return;
+        }
+        clearTimeout(this.browserReconnect.recoveryTimer);
+        if (this.browserReconnect.deadline && Date.now() >= this.browserReconnect.deadline) this.warnBrowserReconnect();
+    }
+
+    private closeKernelFaultDialog(dialog = document.getElementById("errorLog")) {
+        if (dialog) window.siyuan.dialogs.find(item => item.element === dialog)?.destroy();
+    }
+
+    private restoreKernelUI() {
+        const dialog = document.getElementById("errorLog");
+        if (!dialog) return;
+        // 网页在等待重连时可继续输入，恢复时保留编辑器和保存提示。
+        if (!this.isReadyBrowser()) {
+            const {reloadSync}: typeof import("../util/reloadSync") = require("../util/reloadSync");
+            reloadSync(this.app, {upsertRootIDs: [], removeRootIDs: []});
+        }
+        this.closeKernelFaultDialog(dialog);
+    }
+
     public connect(options: IConnectOptions) {
         if (this.socketDisposed) return;
         if (this.ws && this.socketType === "main") {
@@ -82,6 +139,7 @@ export class Model {
         ws.onopen = () => {
             if (this.socketDisposed || this.ws !== ws) return;
             if (options.type === "main") {
+                this.mainSocketOpened = true;
                 const {markKernelConnectionAlive}: typeof import("../util/kernelConnection") = require("../util/kernelConnection");
                 markKernelConnectionAlive();
             }
@@ -99,18 +157,19 @@ export class Model {
             if (options.callback) {
                 options.callback.call(this);
             }
-            const logElement = document.getElementById("errorLog");
-            if (logElement) {
-                const {reloadSync}: typeof import("../util/reloadSync") = require("../util/reloadSync");
-                // 内核中断后无法 catch fetch 请求错误，重连会导致无法执行 transactionsTimeout
-                reloadSync(this.app, {upsertRootIDs: [], removeRootIDs: []});
-                window.siyuan.dialogs.find(item => {
-                    if (item.element.id === "errorLog") {
-                        item.destroy();
-                        return true;
-                    }
-                });
+            // 主连接尚在恢复时，子连接不能关闭主连接的提示。
+            if (options.type !== "main" && window.siyuan.ws?.browserReconnect) return;
+            const reconnect = this.browserReconnect;
+            if (!reconnect) {
+                this.restoreKernelUI();
+                return;
             }
+            // 短暂握手成功又掉线时，继续使用本轮断线的提示期限。
+            reconnect.recoveryTimer = setTimeout(() => {
+                if (this.browserReconnect !== reconnect || this.ws !== ws || ws.readyState !== WebSocket.OPEN) return;
+                this.clearBrowserReconnect();
+                this.restoreKernelUI();
+            }, BROWSER_RECONNECT_STABLE);
         };
         ws.onmessage = (event) => {
             if (this.socketDisposed || this.ws !== ws || !options.msgCallback) {
@@ -134,20 +193,32 @@ export class Model {
                 const {cancelTemplateHTTPExecutions}: typeof import("../template/http") = require("../template/http");
                 cancelTemplateHTTPExecutions();
             }
-            if (0 <= ev.reason.indexOf("unauthenticated")) {
+            if (ev.reason.includes("unauthenticated") || ev.reason.includes("close websocket")) {
+                if (this.browserReconnect) this.closeKernelFaultDialog();
+                this.clearBrowserReconnect();
                 return;
             }
-
-            if (0 > ev.reason.indexOf("close websocket")) {
-                console.warn("WebSocket is closed. Reconnect will be attempted in 3 second.", ev);
-                this.reconnectTimer = setTimeout(() => {
-                    this.connect(options);
-                }, 3000);
+            if (options.type === "main" && this.mainSocketOpened && this.isReadyBrowser()) {
+                this.waitForBrowserReconnect();
             }
+            console.warn("WebSocket is closed. Reconnect will be attempted in 3 seconds.", ev);
+            this.reconnectTimer = setTimeout(() => {
+                const reconnect = this.browserReconnect;
+                // 页面从后台恢复后，首次重连有独立的握手时间。
+                if (reconnect && !reconnect.deadline) {
+                    reconnect.deadline = Date.now() + BROWSER_HANDSHAKE_GRACE;
+                    reconnect.warningTimer = setTimeout(() => this.warnBrowserReconnect(), BROWSER_HANDSHAKE_GRACE);
+                }
+                this.connect(options);
+            }, RECONNECT_DELAY);
         };
         ws.onerror = (err: Event & { target: { url: string, readyState: number } }) => {
             if (this.socketDisposed || this.ws !== ws) return;
-            if (err.target.url.endsWith("&type=main") && err.target.readyState === 3) {
+            if (err.target.url.endsWith("&type=main") && err.target.readyState === WebSocket.CLOSED) {
+                if (this.mainSocketOpened && this.isReadyBrowser()) {
+                    this.waitForBrowserReconnect();
+                    return;
+                }
                 const {kernelError}: typeof import("../util/kernelFault") = require("../util/kernelFault");
                 void kernelError(() => this.socketDisposed || this.ws !== ws);
             }
@@ -185,6 +256,7 @@ export class Model {
         if (this.socketDisposed) return;
         this.socketDisposed = true;
         clearTimeout(this.reconnectTimer);
+        this.clearBrowserReconnect();
         this.mainMessageQueue.length = 0;
         if (this.ws) {
             if (this.socketType === "main") {

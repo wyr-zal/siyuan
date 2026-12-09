@@ -64,6 +64,7 @@ test("main socket recovery is recorded and obsolete sockets cannot finish a faul
     const diagnoses: (() => boolean)[] = [];
     let recovered = 0;
     class Socket {
+        static CLOSED = 3;
         onopen: () => void;
         onerror: (event: unknown) => void;
         onclose: unknown;
@@ -100,6 +101,115 @@ test("main socket recovery is recorded and obsolete sockets cannot finish a faul
     sockets[1].onerror({target: {url: "wss://local/ws?app=test&id=test&type=main", readyState: 3}});
     model.destroy();
     assert.equal(diagnoses[1](), true);
+});
+
+test("browser main socket tolerates a short outage and reports a flapping connection", t => {
+    t.mock.timers.enable({apis: ["setTimeout", "Date"]});
+    const sockets: Socket[] = [];
+    const reloads: boolean[] = [];
+    const dialog = {id: "errorLog"};
+    let faultVisible = false;
+    let faultCount = 0;
+    class Socket {
+        static OPEN = 1;
+        static CLOSED = 3;
+        onopen: () => void;
+        onclose: (event: {reason: string; wasClean: boolean}) => void;
+        onerror: (event: unknown) => void;
+        readyState = 0;
+        constructor(public url: string) { sockets.push(this); }
+        close() {}
+        send() {}
+        open() {
+            this.readyState = Socket.OPEN;
+            this.onopen();
+        }
+        fail(wasClean = false) {
+            this.readyState = Socket.CLOSED;
+            if (!wasClean) this.onerror({target: this});
+            this.onclose({reason: "", wasClean});
+        }
+    }
+    const api = {} as {Model: new (options: unknown) => {connect: (options: unknown) => void; destroy: () => void}};
+    const dependencies: Record<string, unknown> = {
+        "../constants": {Constants: {SIYUAN_APPID: "test"}},
+        "../util/functions": {isBrowser: () => true},
+        "../protyle/util/compatibility": {isInMobileApp: () => false},
+        "../template/http": {cancelTemplateHTTPExecutions: () => {}},
+        "../util/kernelConnection": {markKernelConnectionAlive: () => {}},
+        "../sync/checkoutProgress": {reconcileSyncCheckout: () => {}},
+        "../config/setting/reset": {reloadSettingsResetOnReconnect: () => false},
+        "../config/setting/taskBlocker": {resetSettingTaskRevision: () => {}},
+        "../config/setting/sync": {refreshSettingConfig: () => {}},
+        "../util/kernelFault": {kernelError: (obsolete: () => boolean) => {
+            if (faultVisible || obsolete()) return;
+            faultVisible = true;
+            faultCount++;
+        }},
+        "../util/reloadSync": {reloadSync: (_app: unknown, _data: unknown, hideMsg: boolean) => reloads.push(hideMsg)},
+    };
+    const window = {location: {protocol: "https:", host: "local"}, siyuan: {isReady: true,
+        ws: undefined as InstanceType<typeof api.Model>, dialogs: [{element: dialog, destroy: () => faultVisible = false}]}};
+    runInNewContext(transpileModule(readFileSync("src/layout/Model.ts", "utf8"), {
+        compilerOptions: {module: ModuleKind.CommonJS, target: ScriptTarget.ES2021},
+    }).outputText, {exports: api, WebSocket: Socket, Date, setTimeout, clearTimeout, console: {warn: () => {}}, window,
+        document: {getElementById: () => faultVisible ? dialog : null},
+        require: (name: string) => dependencies[name],
+    });
+    const model = new api.Model({app: {}});
+    window.siyuan.ws = model;
+    model.connect({id: "test", type: "main"});
+    sockets[0].open();
+    sockets[0].fail();
+    t.mock.timers.tick(9000);
+    assert.equal(faultCount, 0, "a backgrounded tab still gets a handshake opportunity");
+    sockets[1].open();
+    t.mock.timers.tick(3000);
+    assert.equal(faultCount, 0);
+    assert.deepEqual(reloads, []);
+
+    sockets[1].fail(true);
+    t.mock.timers.tick(3000);
+    sockets[2].open();
+    t.mock.timers.tick(100);
+    sockets[2].fail();
+    t.mock.timers.tick(2900);
+    assert.equal(faultVisible, true);
+    assert.equal(faultCount, 1);
+    const secondary = new api.Model({app: {}});
+    secondary.connect({id: "secondary"});
+    sockets[3].open();
+    assert.equal(faultVisible, true);
+    t.mock.timers.tick(100);
+    sockets[4].open();
+    t.mock.timers.tick(1000);
+    assert.equal(faultVisible, false);
+    assert.deepEqual(reloads, []);
+    faultVisible = true;
+    secondary.connect({id: "secondary"});
+    sockets[5].open();
+    assert.equal(faultVisible, false);
+    assert.deepEqual(reloads, []);
+
+    sockets[4].fail();
+    t.mock.timers.tick(3000);
+    t.mock.timers.tick(3000);
+    assert.equal(faultVisible, true);
+    sockets[6].open();
+    sockets[6].onclose({reason: "unauthenticated", wasClean: true});
+    assert.equal(faultVisible, false);
+    t.mock.timers.tick(6000);
+    assert.equal(sockets.length, 7);
+
+    model.connect({id: "test", type: "main"});
+    sockets[7].open();
+    sockets[7].fail();
+    t.mock.timers.tick(3000);
+    model.destroy();
+    secondary.destroy();
+    t.mock.timers.tick(6000);
+    assert.equal(faultCount, 2);
+    assert.equal(sockets.length, 9);
 });
 
 test("main windows query their own checkout preparation on startup and reconnect", () => {
