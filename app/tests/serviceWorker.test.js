@@ -13,7 +13,8 @@ const workspaceKey = "/.siyuan-offline/workspace";
 const leaseKey = "/.siyuan-offline/lease";
 const leaseHeader = "X-SiYuan-Offline-Lease";
 
-const loadWorker = ({online = false, ready = true, lease = "lease", status = 200} = {}) => {
+const loadWorker = ({online = false, ready = true, lease = "lease", status = 200, layout = null,
+                        shells = ["desktop", "mobile"]} = {}) => {
     const listeners = {};
     const cached = [];
     const warnings = [];
@@ -24,9 +25,10 @@ const loadWorker = ({online = false, ready = true, lease = "lease", status = 200
     if (ready) {
         stored.set(key(dataCache, workspaceKey), Response.json({version: 1}, {headers: {[leaseHeader]: "lease"}}));
         stored.set(key(dataCache, leaseKey), new Response(lease));
-        for (const layout of ["desktop", "mobile"]) {
-            stored.set(key(appCache, `/stage/build/${layout}/`), new Response(`<html><body>${layout}</body></html>`));
+        for (const name of shells) {
+            stored.set(key(appCache, `/stage/build/${name}/`), new Response(`<html><body>${name}</body></html>`));
         }
+        if (layout) stored.set(key(appCache, "/.siyuan-offline/layout"), new Response(layout));
     }
     let finishPending;
     const pending = new Promise(resolve => { finishPending = resolve; });
@@ -114,6 +116,19 @@ test("offline root opens the matching original app and preserves URL parameters"
         assert.equal(await shell.text(), `<html data-offline-reading="true"><body>${layout}</body></html>`);
     }
     assert.equal((await navigate("/stage/offline.html")).headers.get("Location"), origin + "/");
+});
+
+test("offline root keeps the last used layout after the device switches desktop mode", async () => {
+    const mobileAgent = "Mozilla/5.0 (Linux; Android 15) Mobile";
+    const preferred = loadWorker({layout: "desktop"});
+    assert.equal((await preferred.navigate("/?id=doc", mobileAgent)).headers.get("Location"),
+        `${origin}/stage/build/desktop/?id=doc`);
+    const missing = loadWorker({layout: "desktop", shells: ["mobile"]});
+    assert.equal((await missing.navigate("/", mobileAgent)).headers.get("Location"),
+        `${origin}/stage/build/mobile/`);
+    const mobile = loadWorker({layout: "mobile"});
+    assert.equal((await mobile.navigate("/", "Chrome")).headers.get("Location"), `${origin}/stage/build/mobile/`);
+    assert.match(await (await mobile.navigate("/stage/build/mobile/", "Chrome")).text(), /<body>mobile<\/body>/);
 });
 
 test("offline fallback requires an app shell and an active snapshot", async () => {

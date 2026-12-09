@@ -86,10 +86,23 @@ const respondWithOfflineApp = async (request, url) => {
         // 内核不可达时使用已经准备完成的原版网页入口。
     }
     const root = url.pathname === "/";
-    const layout = /Android|iPhone|iPod|iPad|Mobile|HarmonyOS/i.test(request.headers.get("User-Agent") || "") ? "mobile" : "desktop";
-    const path = root ? `/stage/build/${layout}/` : url.pathname.replace(/index\.html$/, "");
-    const [cached, workspace, lease] = await Promise.all([
-        caches.match(new URL(path, url.origin).href, {cacheName: SHELL_CACHE_NAME}),
+    const agent = request.headers.get("User-Agent") || "";
+    const remembered = await caches.match("/.siyuan-offline/layout", {cacheName: SHELL_CACHE_NAME});
+    // 手机版切换桌面模式后，重开时应沿用上次使用的入口。
+    const preferred = remembered ? await remembered.text() :
+        (/Android|iPhone|iPod|iPad|Pad|Mobile|HarmonyOS/i.test(agent) &&
+        !(agent.includes("Android") && !agent.includes("Mobile")) ? "mobile" : "desktop");
+    const entry = path => root ? `/stage/build/${path}/` : url.pathname.replace(/index\.html$/, "");
+    let path = entry(preferred);
+    let cached = await caches.match(new URL(path, url.origin).href, {cacheName: SHELL_CACHE_NAME});
+    if (root && !cached && preferred === "desktop") {
+        path = entry("mobile");
+        cached = await caches.match(new URL(path, url.origin).href, {cacheName: SHELL_CACHE_NAME});
+    } else if (root && !cached && preferred === "mobile") {
+        path = entry("desktop");
+        cached = await caches.match(new URL(path, url.origin).href, {cacheName: SHELL_CACHE_NAME});
+    }
+    const [workspace, lease] = await Promise.all([
         caches.match(WORKSPACE_KEY, {cacheName: DATA_CACHE_NAME}),
         caches.match(LEASE_KEY, {cacheName: DATA_CACHE_NAME}),
     ]);

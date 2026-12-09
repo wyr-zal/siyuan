@@ -6,7 +6,8 @@ import {fetchSyncPost} from "./fetch";
 import {enterOfflineReading, isOfflineCacheSupported, isOfflineReading, leaveOfflineOnAuthLoss,
     removeOfflineNotebookFromMemory, resumeOnlineReading} from "./offlineRead";
 import {invalidateOfflineCacheWrites, offlineCacheLease, OFFLINE_SHELL_CACHE, readOfflineWorkspace,
-    withOfflineCacheLock, writeOfflineWorkspace, type CachedDocument, type CachedNotebook, type OfflineWorkspace} from "./offlineWorkspace";
+    rememberOfflineLayout, withOfflineCacheLock, writeOfflineWorkspace,
+    type CachedDocument, type CachedNotebook, type OfflineWorkspace} from "./offlineWorkspace";
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const MAX_NOTEBOOK_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -184,6 +185,7 @@ let listening = false;
 
 export const scheduleOfflineAutoCache = () => {
     if (!isOfflineCacheSupported()) return;
+    void rememberOfflineLayout().catch(error => console.warn("Could not remember the offline layout", error));
     if (!listening) {
         listening = true;
         window.addEventListener("offline", () => { void enterOfflineReading(); });

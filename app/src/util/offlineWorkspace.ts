@@ -5,6 +5,7 @@ export const OFFLINE_SHELL_CACHE = "siyuan-offline-app-v1";
 export const OFFLINE_CACHE_LOCK = "siyuan-offline-workspace";
 const WORKSPACE_KEY = "/.siyuan-offline/workspace";
 const LEASE_KEY = "/.siyuan-offline/lease";
+const LAYOUT_KEY = "/.siyuan-offline/layout";
 const LEASE_HEADER = "X-SiYuan-Offline-Lease";
 
 export interface CachedDocument {
@@ -52,6 +53,13 @@ export const offlineCacheLease = async () => {
 
 export const withOfflineCacheLock = <T>(operation: () => Promise<T>): Promise<T> => {
     return navigator.locks ? navigator.locks.request(OFFLINE_CACHE_LOCK, operation) : operation();
+};
+
+export const rememberOfflineLayout = async () => {
+    const layout = location.pathname.match(/^\/stage\/build\/(desktop|mobile)\//)?.[1];
+    if (!layout) return;
+    const cache = await caches.open(OFFLINE_SHELL_CACHE);
+    await cache.put(LAYOUT_KEY, new Response(layout));
 };
 
 export const writeOfflineWorkspace = async (workspace: OfflineWorkspace, lease: string) => {

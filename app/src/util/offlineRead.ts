@@ -15,6 +15,7 @@ const unavailableStatuses = [502, 503, 504];
 let snapshot: OfflineWorkspace;
 let loadSnapshot: Promise<OfflineWorkspace | undefined>;
 const documents = new Map<string, CachedDocument>();
+const cachedRoots = new Set<string>();
 let reloadOnResume = false;
 let resuming: Promise<void>;
 let offlineAccessRevoked = false;
@@ -74,6 +75,19 @@ const revokeOfflineAccess = () => {
     offlineAccessRevoked = true;
     snapshot = undefined;
     documents.clear();
+    cachedRoots.clear();
+};
+
+const reloadCachedEditors = () => {
+    const {getAllEditor}: typeof import("../layout/getAll") = require("../layout/getAll");
+    const {reloadProtyle}: typeof import("../protyle/util/reload") = require("../protyle/util/reload");
+    // 只重读断网时从缓存打开的正文，其他页签的未保存编辑保持不变。
+    getAllEditor().forEach(editor => {
+        if (editor?.protyle?.wysiwyg && cachedRoots.has(editor.protyle.block.rootID)) {
+            reloadProtyle(editor.protyle, false, true);
+        }
+    });
+    cachedRoots.clear();
 };
 
 export const clearOfflineSession = () => {
@@ -126,6 +140,7 @@ export const resumeOnlineReading = () => {
         document.documentElement.removeAttribute(OFFLINE_ATTR);
         window.siyuan.config.readonly = Boolean(result.data.conf.readonly);
         updateEditors();
+        reloadCachedEditors();
         const {clearBrowserOfflineNotice}: typeof import("./kernelFault") = require("./kernelFault");
         clearBrowserOfflineNotice();
         const {refreshSettingConfig}: typeof import("../config/setting/sync") = require("../config/setting/sync");
@@ -238,7 +253,8 @@ const cachedResponse = (path: string, body: Record<string, unknown>) => {
             if (!doc || (boxID && boxID !== doc.data.box)) break;
             const mode = typeof body.mode === "number" ? body.mode : 0;
             if (mode === 1 || mode === 2) return Response.json({code: 3, msg: "", data: null});
-            reloadOnResume = true;
+            // 重连后只重读这份正文；冷启动需要整页重载的情况由进入离线时决定。
+            cachedRoots.add(doc.data.rootID);
             return offlineResponse({...doc.data, id, mode, eof: false, scroll: false, isSyncing: false});
         }
     }

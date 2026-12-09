@@ -8,7 +8,8 @@ const doc = {blocks: ["paragraph"], file, data: {box: "notes", rootID: "doc", pa
 const fixture = (cold = false) => {
     const state = {offline: cold, networkStatus: 200, requests: 0, invalidations: 0};
     const redirects: string[] = [];
-    const window = {siyuan: {isReady: false}};
+    const reloaded: string[] = [];
+    const window = {siyuan: {isReady: false, config: {readonly: false}}};
     const api = loadModule<typeof import("./offlineRead")>("src/util/offlineRead.ts", {
         window, URL, Request, Response, caches: {},
         navigator: {serviceWorker: {}},
@@ -16,6 +17,7 @@ const fixture = (cold = false) => {
         document: {baseURI: origin, documentElement: {
             hasAttribute: () => state.offline,
             setAttribute: () => { state.offline = true; },
+            removeAttribute: () => { state.offline = false; },
         }},
         fetch: async () => {
             state.requests++;
@@ -30,11 +32,16 @@ const fixture = (cold = false) => {
                     lists: {"/": {files: [file], effectiveSortMode: 0}}, docs: {doc},
                 }}}),
             },
-            "../layout/getAll": {getAllEditor: () => [{protyle: {block: {rootID: "doc"}, element: {getClientRects: () => [1]}}}]},
+            "../layout/getAll": {getAllEditor: () => [{protyle: {block: {rootID: "doc"}, wysiwyg: {},
+                element: {getClientRects: () => [1]}}}]},
+            "../protyle/util/reload": {reloadProtyle: (protyle: {block: {rootID: string}}) => { reloaded.push(protyle.block.rootID); }},
+            "../protyle/util/onGet": {setReadonlyByConfig: () => {}},
+            "./kernelFault": {clearBrowserOfflineNotice: () => {}, showBrowserOfflineNotice: () => {}},
+            "../config/setting/sync": {refreshSettingConfig: () => Promise.resolve()},
         })[name],
     });
     const request = (path: string, input = {}) => api.fetchOfflineAware(path, {method: "POST", body: JSON.stringify(input)});
-    return {api, window, state, request, redirects};
+    return {api, window, state, request, redirects, reloaded};
 };
 
 test("a normal web boot can request configuration before the application has populated it", async () => {
@@ -61,7 +68,19 @@ test("offline tree ranges use the cached revision and complete document reads do
     assert.equal(state.requests, 0);
 });
 
-test("successful recovery opens the visible cached document against the live workspace", async () => {
+test("recovery reloads only documents read from cache and keeps other open editors", async () => {
+    const {api, window, request, redirects, reloaded, state} = fixture();
+    window.siyuan.isReady = true;
+    state.networkStatus = 503;
+    await request("/api/filetree/getDoc", {id: "doc"});
+    assert.equal(state.offline, true);
+    state.networkStatus = 200;
+    await api.resumeOnlineReading();
+    assert.deepEqual(reloaded, ["doc"]);
+    assert.deepEqual(redirects, []);
+});
+
+test("recovery after a cold offline start reloads the application around the visible document", async () => {
     const {api, window, request, redirects} = fixture(true);
     await request("/api/filetree/getDoc", {id: "doc"});
     window.siyuan.isReady = true;
