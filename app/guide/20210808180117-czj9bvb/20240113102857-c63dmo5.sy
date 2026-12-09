@@ -454,6 +454,20 @@
 			]
 		},
 		{
+			"ID": "20261209004001-bkback2",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261209004001-bkback2",
+				"updated": "20261209004001"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "在桌面端和移动端网页版中，浏览器返回键会先关闭当前浮层，再沿应用内文档历史返回；到达历史起点后会留在工作空间内，不会退出到登录界面。"
+				}
+			]
+		},
+		{
 			"ID": "20240113104101-rz1z8en",
 			"Type": "NodeHeading",
 			"HeadingLevel": 2,

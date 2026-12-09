@@ -63,6 +63,7 @@ type OpenOptions = {
     tabID?: string;
     recentPreviousRootID?: string;
     recordActivation?: boolean;
+    recordHistory?: boolean;
     keepPanels?: boolean;
     waitForDatabaseAttributes?: boolean;
 };
@@ -439,7 +440,8 @@ export class MobileTabs {
                     finish("cancelled");
                     return;
                 }
-                if (!shouldReplace) {
+                // 文档树选择属于新的浏览起点，不写入返回历史。
+                if (!shouldReplace && options.recordHistory !== false) {
                     this.pushHistory(tab.backStack, previous);
                     tab.forwardStack = [];
                 }

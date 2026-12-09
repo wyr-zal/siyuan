@@ -4,6 +4,7 @@ import {getZIndex} from "../../util/zIndex";
 import type {App} from "../../index";
 import {goBack, hasBackHistory} from "../../util/backForward";
 import {hideMessage, showMessage} from "../../dialog/message";
+import {registerBrowserBack} from "../../util/browserBack";
 
 // Android 桌面布局按实际层级关闭一个浮层，保留底层文档和面板的浏览状态。
 export const closeDesktopBackLayer = () => {
@@ -81,6 +82,26 @@ export const closeDesktopBackLayer = () => {
     }
     // 关闭动画尚未结束时仍消费返回，避免连续按键触发整页导航。
     return siyuan.dialogs?.some(dialog => dialog.element.dataset.dialogClosing === "true") ?? false;
+};
+
+export const registerDesktopBrowserBackNavigation = (app: App) => {
+    // 原生容器由 JSAndroid/JSHarmony 主动调用 window.goBack，浏览器历史仍按页面记录。
+    if (window.JSAndroid || window.JSHarmony) {
+        return;
+    }
+    let navigating = false;
+    registerBrowserBack(() => {
+        if (closeDesktopBackLayer()) {
+            return;
+        }
+        if (navigating || !window.siyuan.isReady || !hasBackHistory()) {
+            return;
+        }
+        navigating = true;
+        void goBack(app).catch(console.error).finally(() => {
+            navigating = false;
+        });
+    });
 };
 
 export const registerDesktopBackNavigation = (app: App) => {

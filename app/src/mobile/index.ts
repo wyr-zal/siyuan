@@ -40,6 +40,7 @@ import {initAssets} from "../util/assets";
 import {bootSync, lockScreen} from "../dialog/processSystem";
 import {initMessage, showMessage} from "../dialog/message";
 import {goBack} from "./util/MobileBackFoward";
+import {registerBrowserBack} from "../util/browserBack";
 import {
     activeBlur,
     hideKeyboardToolbarByApp,
@@ -276,6 +277,9 @@ class App {
                                 openChangelog();
                             });
                             window.siyuan.isReady = true;
+                            if (!isInMobileApp() && !window.siyuan.isPublish) {
+                                registerBrowserBack(goBack);
+                            }
                             scheduleOfflineAutoCache();
                             finishMobileSystemUris(this);
                             mainWs.flushMainMessages();

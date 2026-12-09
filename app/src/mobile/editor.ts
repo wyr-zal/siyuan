@@ -398,18 +398,20 @@ export const loadMobileFileById = (app: App, id: string, action: TProtyleAction[
 export const openMobileFileById = (app: App, id: string, action: TProtyleAction[] = [Constants.CB_GET_HL],
                                    scrollPosition?: ScrollLogicalPosition, notebookId?: string,
                                    afterOpen?: (protyle: IProtyle) => void, forceReload = false,
-                                   waitForDatabaseAttributes = false): Promise<boolean> => {
+                                   waitForDatabaseAttributes = false,
+                                   navigation: {recordHistory?: boolean} = {}): Promise<boolean> => {
     clearMobileSearchHighlight();
     const closing = closeMobileEditorSheets();
     if (closing) {
         return closing.then(() => openMobileFileById(app, id, action, scrollPosition, notebookId, afterOpen,
-            forceReload, waitForDatabaseAttributes)).catch(error => {
+            forceReload, waitForDatabaseAttributes, navigation)).catch(error => {
             console.error(error);
             return false;
         });
     }
     if (window.siyuan.mobile.tabs) {
-        const options = {action, scrollPosition, notebookId, afterOpen, forceReload, waitForDatabaseAttributes};
+        const options = {action, scrollPosition, notebookId, afterOpen, forceReload, waitForDatabaseAttributes,
+            recordHistory: navigation.recordHistory};
         const opening = action.includes(Constants.CB_GET_OPENNEW) ?
             window.siyuan.mobile.tabs.openInNewTab(id, options) : window.siyuan.mobile.tabs.open(id, options);
         return opening.then(result => {

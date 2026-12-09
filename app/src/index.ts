@@ -10,7 +10,7 @@ import {systemConfig} from "./config/systemConfig";
 import {openStandaloneDatabaseItemByURI} from "./protyle/render/av/openStandaloneDatabaseItem";
 /// #if BROWSER
 import "./util/iosWindowControls";
-import {registerDesktopBackNavigation} from "./boot/globalEvent/nativeBack";
+import {registerDesktopBackNavigation, registerDesktopBrowserBackNavigation} from "./boot/globalEvent/nativeBack";
 /// #endif
 import {Menus} from "./menus";
 import {Model} from "./layout/Model";
@@ -392,6 +392,11 @@ export class App {
                         }
                         /// #endif
                         window.siyuan.isReady = true;
+                        /// #if BROWSER
+                        if (!window.siyuan.isPublish) {
+                            registerDesktopBrowserBackNavigation(siyuanApp);
+                        }
+                        /// #endif
                         scheduleOfflineAutoCache();
                         mainWs.flushMainMessages();
                         bootSync();

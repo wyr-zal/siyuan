@@ -414,3 +414,12 @@ test("clearing the live mobile title persists the empty value rather than the st
     assert.equal(state.current.title, "");
     assert.equal(state.persisted.tabs[0].current.title, "");
 });
+
+test("document tree navigation does not become a back target", async () => {
+    const state = setup({stored: saved([tab("tab", entry("first-block", 100))])});
+    await state.tabs.restore();
+    await state.tabs.open("tree-block", {tabID: "tab", recordHistory: false});
+    assert.deepEqual(state.persisted.tabs[0].backStack, []);
+    await state.tabs.open("link-block", {tabID: "tab"});
+    assert.deepEqual(state.persisted.tabs[0].backStack.map((item: any) => item.id), ["tree-block"]);
+});

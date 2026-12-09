@@ -40,6 +40,12 @@ import {PinnedDocs} from "../../layout/dock/PinnedDocs";
 import {ParentDocClick} from "../../layout/dock/parentDocClick";
 import {emitToPlugins} from "../../plugin/EventBusCore";
 
+// 文档树点击属于新的浏览起点，不加入后退历史。
+const openTreeFile = (app: App, id: string, notebookId?: string) => {
+    return openMobileFileById(app, id, [Constants.CB_GET_SCROLL], undefined, notebookId, undefined, false, false,
+        {recordHistory: false});
+};
+
 export class MobileFiles extends Model {
     public element: HTMLElement;
     public docTree: DocTreeController;
@@ -133,7 +139,7 @@ export class MobileFiles extends Model {
             this.saveStateTimeout = window.setTimeout(() => this.getOpenPaths(), 250);
         }, {passive: true});
         this.pinnedDocs = new PinnedDocs(app, this.element, (id, notebook) => {
-            openMobileFileById(app, id, [Constants.CB_GET_SCROLL], undefined, notebook);
+            openTreeFile(app, id, notebook);
         }, true);
         this.closeElement = this.element.nextElementSibling as HTMLElement;
         this.selectionElement = document.createElement("div");
@@ -338,7 +344,7 @@ export class MobileFiles extends Model {
                         } else if (getDocTreeItem(target)?.file?.specTooNew) {
                             showMessage(window.siyuan.languages._kernel[275]);
                         } else {
-                            openMobileFileById(app, target.getAttribute("data-node-id"), [Constants.CB_GET_SCROLL], undefined, notebookId);
+                            openTreeFile(app, target.getAttribute("data-node-id"), notebookId);
                         }
                     } else if (target.getAttribute("data-type") === "navigation-root") {
                         const boxDocID = target.getAttribute("data-node-id");
@@ -353,7 +359,7 @@ export class MobileFiles extends Model {
                             } else if (getDocTreeItem(target)?.file?.specTooNew) {
                                 showMessage(window.siyuan.languages._kernel[275]);
                             } else {
-                                openMobileFileById(app, boxDocID, [Constants.CB_GET_SCROLL], undefined, notebookId);
+                                openTreeFile(app, boxDocID, notebookId);
                             }
                         } else if (ulElement) {
                             this.getLeaf(target, notebookId);
@@ -729,7 +735,7 @@ export class MobileFiles extends Model {
                     void this.docTree.toggle(key);
                 }
             };
-        }, () => openMobileFileById(this.app, item.id, [Constants.CB_GET_SCROLL], undefined, notebookId));
+        }, () => openTreeFile(this.app, item.id, notebookId));
     }
 
     private async showMultiSelectMenu(session: IMenuSession) {
