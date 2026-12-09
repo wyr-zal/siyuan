@@ -83,7 +83,10 @@ test("main socket recovery is recorded and obsolete sockets cannot finish a faul
         require: (name: string) => {
             if (name === "../constants") return {Constants: {SIYUAN_APPID: "test"}};
             if (name === "../template/http") return {cancelTemplateHTTPExecutions: () => {}};
-            if (name === "../util/kernelFault") return {kernelError: (obsolete: () => boolean) => diagnoses.push(obsolete)};
+            if (name === "../util/kernelFault") return {
+                kernelError: (obsolete: () => boolean) => diagnoses.push(obsolete),
+                clearBrowserOfflineNotice: () => {},
+            };
             if (name === "../util/kernelConnection") return {markKernelConnectionAlive: () => recovered++};
             throw new Error(name);
         },
@@ -109,6 +112,7 @@ test("browser main socket tolerates a short outage and reports a flapping connec
     const reloads: boolean[] = [];
     const dialog = {id: "errorLog"};
     let faultVisible = false;
+    let offlineNoticeVisible = false;
     let faultCount = 0;
     class Socket {
         static OPEN = 1;
@@ -141,11 +145,15 @@ test("browser main socket tolerates a short outage and reports a flapping connec
         "../config/setting/reset": {reloadSettingsResetOnReconnect: () => false},
         "../config/setting/taskBlocker": {resetSettingTaskRevision: () => {}},
         "../config/setting/sync": {refreshSettingConfig: () => {}},
-        "../util/kernelFault": {kernelError: (obsolete: () => boolean) => {
-            if (faultVisible || obsolete()) return;
-            faultVisible = true;
-            faultCount++;
-        }},
+        "../util/kernelFault": {
+            kernelError: (obsolete: () => boolean) => {
+                if (faultVisible || obsolete()) return;
+                faultVisible = true;
+                offlineNoticeVisible = true;
+                faultCount++;
+            },
+            clearBrowserOfflineNotice: () => { offlineNoticeVisible = false; },
+        },
         "../util/reloadSync": {reloadSync: (_app: unknown, _data: unknown, hideMsg: boolean) => reloads.push(hideMsg)},
     };
     const window = {location: {protocol: "https:", host: "local"}, siyuan: {isReady: true,
@@ -175,6 +183,7 @@ test("browser main socket tolerates a short outage and reports a flapping connec
     sockets[2].fail();
     t.mock.timers.tick(2900);
     assert.equal(faultVisible, true);
+    assert.equal(offlineNoticeVisible, true);
     assert.equal(faultCount, 1);
     const secondary = new api.Model({app: {}});
     secondary.connect({id: "secondary"});
@@ -184,6 +193,7 @@ test("browser main socket tolerates a short outage and reports a flapping connec
     sockets[4].open();
     t.mock.timers.tick(1000);
     assert.equal(faultVisible, false);
+    assert.equal(offlineNoticeVisible, false);
     assert.deepEqual(reloads, []);
     faultVisible = true;
     secondary.connect({id: "secondary"});
@@ -198,6 +208,7 @@ test("browser main socket tolerates a short outage and reports a flapping connec
     sockets[6].open();
     sockets[6].onclose({reason: "unauthenticated", wasClean: true});
     assert.equal(faultVisible, false);
+    assert.equal(offlineNoticeVisible, false);
     t.mock.timers.tick(6000);
     assert.equal(sockets.length, 7);
 
@@ -245,6 +256,7 @@ test("main windows query their own checkout preparation on startup and reconnect
             if (name === "../config/setting/reset") return {reloadSettingsResetOnReconnect: () => false};
             if (name === "../config/setting/taskBlocker") return {resetSettingTaskRevision: () => {}};
             if (name === "../config/setting/sync") return {refreshSettingConfig: async () => {}};
+            if (name === "../util/kernelFault") return {clearBrowserOfflineNotice: () => {}};
             throw new Error(name);
         },
     });

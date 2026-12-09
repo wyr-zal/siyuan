@@ -52,6 +52,15 @@ const start = (failure?: string, render: (target: EventTarget) => Promise<void> 
         onGetConfig: async () => { fail("interface"); await render(window); }, setTabPosition() {},
         ipcRenderer: {send: () => calls.push("shown")}, onSetaccount() {}, setTitle() {}, initMessage() {},
         isInMobileApp: () => false, isIOSDevice: () => false, isChromeBrowser: () => true, showMessage() {},
+        siyuanApp: {},
+        registerDesktopBrowserBackNavigation: () => {
+            assert.equal(window.siyuan.isReady, true);
+            calls.push("browser back");
+        },
+        scheduleOfflineAutoCache: () => {
+            assert.equal(window.siyuan.isReady, true);
+            calls.push("offline cache");
+        },
         mainWs: {flushMainMessages: () => calls.push("flushed")}, bootSync() {}, exitAfterSettingsReset() {},
     };
     new Function(...Object.keys(values), compiled)(...Object.values(values));
@@ -82,7 +91,7 @@ test("desktop startup records each phase and completes only after the interface 
         finish();
         await settle();
         assert.equal(fixture.ready(), true);
-        assert.deepEqual(fixture.calls, ["rendered", "shown", "flushed", "ready"]);
+        assert.deepEqual(fixture.calls, ["rendered", "shown", "browser back", "offline cache", "flushed", "ready"]);
         assert.deepEqual(fixture.errors, []);
     } finally { fixture.dispose(); }
 });
