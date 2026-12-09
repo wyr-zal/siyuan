@@ -1,5 +1,4 @@
 import {isBrowser} from "./functions";
-import {isInMobileApp} from "../protyle/util/compatibility";
 import {invalidateOfflineWorkspace, readOfflineWorkspace, type CachedDocument, type OfflineWorkspace} from "./offlineWorkspace";
 import {withFetchTimeout} from "./fetchTimeout";
 
@@ -22,8 +21,8 @@ let offlineAccessRevoked = false;
 let invalidation: Promise<void>;
 let redirecting = false;
 
-export const isOfflineCacheSupported = () => isBrowser() && !isInMobileApp() && !window.siyuan?.isPublish &&
-    typeof caches !== "undefined" && !!navigator.serviceWorker;
+export const isOfflineCacheSupported = () => isBrowser() && !window.JSAndroid && !window.JSHarmony &&
+    !window.webkit?.messageHandlers && !window.siyuan?.isPublish && typeof caches !== "undefined" && !!navigator.serviceWorker;
 
 export const isOfflineReading = () => document.documentElement?.hasAttribute(OFFLINE_ATTR) ?? false;
 

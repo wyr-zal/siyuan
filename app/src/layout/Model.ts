@@ -72,6 +72,7 @@ export class Model {
         });
         if (!this.socketDisposed && window.siyuan.isReady) {
             this.send("ready", {});
+            if (document.documentElement?.hasAttribute("data-offline-reading")) return;
             const {refreshSettingConfig}: typeof import("../config/setting/sync") = require("../config/setting/sync");
             void refreshSettingConfig();
             const {reconcileSyncCheckout}: typeof import("../sync/checkoutProgress") = require("../sync/checkoutProgress");

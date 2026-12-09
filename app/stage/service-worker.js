@@ -111,8 +111,9 @@ self.addEventListener("fetch", event => {
     const local = url.origin === location.origin;
     if (!local && url.origin !== "https://assets.b3logfile.com") return;
 
+    const appEntry = local && (url.pathname === "/" || /^\/stage\/build\/(desktop|mobile)\/(?:index\.html)?$/.test(url.pathname));
     if (request.mode === "navigate" || request.destination === "document") {
-        if (local && (url.pathname === "/" || /^\/stage\/build\/(desktop|mobile)\/(?:index\.html)?$/.test(url.pathname))) {
+        if (appEntry) {
             event.respondWith(respondWithOfflineApp(request, url));
         } else if (local && url.pathname === "/stage/offline.html") {
             event.respondWith(Response.redirect(new URL("/", url.origin).href));
@@ -126,6 +127,7 @@ self.addEventListener("fetch", event => {
         return;
     }
 
+    if (appEntry) return;
     if (local && (url.pathname === "/api/system/getBootAppearance" || url.pathname.startsWith("/boot-appearance-assets/"))) {
         event.respondWith(fetch(request, {cache: "no-store"}));
         return;

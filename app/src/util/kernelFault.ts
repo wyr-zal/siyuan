@@ -41,7 +41,7 @@ export const kernelError = async (isObsolete = () => false) => {
     if (isHostQuitStarted() || document.querySelector("#errorLog") || isObsolete()) {
         return;
     }
-    if (isBrowser() && !isInMobileApp()) {
+    if (isBrowser() && (!window.siyuan?.isReady || !isInMobileApp())) {
         if (!window.siyuan?.isReady) return;
         showBrowserOfflineNotice();
         if (!navigator.onLine || !await checkKernelConnection()) {
