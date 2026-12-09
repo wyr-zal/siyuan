@@ -22,13 +22,14 @@ test("offline cache formats byte counts for the completion message", () => {
 
 test("offline bootstrap retains reading preferences and drops account and service credentials", () => {
     const {projectOfflineConfig} = loadCache();
-    const conf = projectOfflineConfig({
+    const online = {
         appearance: {lang: "zh-CN", themeJS: true}, accessAuthCode: "secret", cookieKey: "secret",
         api: {token: "secret"}, ai: {}, notebookCrypto: {}, oidc: {clientSecret: "secret"},
         repo: {key: "secret"}, system: {homeDir: "private", appDir: "private"},
         sync: {enabled: true, s3: {}, webdav: {}, local: {}, lan: {}},
         snippet: {enabledCSS: true, enabledJS: true},
-    });
+    } as unknown as Parameters<typeof projectOfflineConfig>[0];
+    const conf = projectOfflineConfig(online);
     assert.equal(conf.appearance.lang, "zh-CN");
     assert.equal(conf.appearance.themeJS, false);
     assert.equal(conf.readonly, true);

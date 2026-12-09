@@ -19,7 +19,8 @@ export const projectOfflineConfig = (conf: NonNullable<SystemConfData["conf"]>):
     return {appearance: appearance && {...appearance, themeJS: false}, langs, lang, fileTree, tag, editor,
         export: exportConfig, graph, uiLayout, keymap, search, flashcard, stat, cloudRegion,
         system: system && {...system, networkProxy: null, homeDir: "", workspaceDir: "", appDir: "", confDir: "", dataDir: ""},
-        readonly: true, accessAuthCode: "", api: {token: ""}, repo: {key: ""},
+        readonly: true, accessAuthCode: "", api: {token: ""},
+        repo: {key: "", indexRetentionDays: 0, retentionIndexesDaily: 0, syncIndexTiming: 0},
         sync: conf.sync && {...conf.sync, enabled: false, perception: false, s3: null, webdav: null, local: null, lan: null},
         snippet: {enabledCSS: false, enabledJS: false}, showChangelog: false};
 };
@@ -58,8 +59,9 @@ const cacheDocument = async (notebook: string, file: FileTreeFile, hPath: string
     if (file.specTooNew) return;
     const response = await fetchSyncPost("/api/filetree/getDoc", {id: file.id, size: Constants.SIZE_GET_MAX,
         mode: 0, includeDocInfo: true}, undefined, false);
+    if (response.code !== 0) return;
     const data: FileTreeGetDocData = response.data;
-    if (response.code !== 0 || data?.box !== notebook || data.rootID !== file.id || !data.docInfo ||
+    if (data?.box !== notebook || data.rootID !== file.id || !data.docInfo ||
         data.publishAccessRequired || typeof data.content !== "string") return;
     const template = document.createElement("template");
     template.innerHTML = data.content;
@@ -80,8 +82,8 @@ const cacheNotebook = async (id: string, old?: CachedNotebook): Promise<CachedNo
         const response = await fetchSyncPost("/api/filetree/listDocsByPath", {
             notebook: id, path, maxListCount: 0, ignoreMaxListHint: true,
         }, undefined, false);
+        if (response.code !== 0 || response.data?.box !== id) throw new Error("Could not cache document tree");
         const list: FileTreeListData = response.data;
-        if (response.code !== 0 || list?.box !== id) throw new Error("Could not cache document tree");
         const files = (list.files || []).filter(file => file && /^\d{14}-[a-z0-9]{7}$/.test(file.id));
         lists[path] = {...list, files};
         for (const file of files) {
@@ -149,9 +151,9 @@ const cacheWorkspace = async () => {
         fetchSyncPost("/api/notebook/lsNotebooks", {flashcard: false}, undefined, false),
         fetchSyncPost("/api/system/getEmojiConf", {}, undefined, false),
     ]);
+    if (config.code !== 0 || notebookResult.code !== 0 || emojiResult.code !== 0 || isOfflineReading()) return;
     const bootstrap: SystemConfData = config.data;
-    if (config.code !== 0 || !bootstrap?.conf || bootstrap.isPublish || notebookResult.code !== 0 ||
-        emojiResult.code !== 0 || isOfflineReading()) return;
+    if (!bootstrap?.conf || bootstrap.isPublish) return;
     const shell = await prepareOfflineShell();
     const boxes: OfflineWorkspace["boxes"] = {};
     for (const box of eligibleNotebooks(notebookResult.data)) {
