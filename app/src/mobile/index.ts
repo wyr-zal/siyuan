@@ -18,6 +18,7 @@ import {
 import {Model} from "../layout/Model";
 import "../assets/scss/mobile.scss";
 import {Menus} from "../menus";
+import {scheduleOfflineAutoCache} from "../util/offlineCache";
 import {addBaseURL, parseSiYuanUriInfo, setNoteBook} from "../util/pathName";
 import {activateQueuedAVLocate, queueAVLocateRequest} from "../protyle/render/av/locate";
 import {
@@ -275,6 +276,7 @@ class App {
                                 openChangelog();
                             });
                             window.siyuan.isReady = true;
+                            scheduleOfflineAutoCache();
                             finishMobileSystemUris(this);
                             mainWs.flushMainMessages();
                             bootSync();

@@ -42,6 +42,7 @@ import {openDataMigration} from "./dataMigration";
 import {openLink} from "../editor/openLink";
 import {getHostCapabilities} from "../util/hostCapabilities";
 import {openTemplateManager} from "../template/manager";
+import {isOfflineCacheSupported, openOfflineReader} from "../util/offlineCache";
 
 export const mainMenu = async (app: App, rect: DOMRect, openOnly = false, target?: Element) => {
     if (openOnly && !window.siyuan.menus.menu.element.classList.contains("fn__none") &&
@@ -385,6 +386,16 @@ export const mainMenu = async (app: App, rect: DOMRect, openOnly = false, target
                         }
                     }).element);
                     window.siyuan.menus.menu.append(new MenuItem({id: "separator_2", type: "separator"}).element);
+                }
+                if (isOfflineCacheSupported()) {
+                    window.siyuan.menus.menu.append(new MenuItem({
+                        id: "offlineReader",
+                        label: window.siyuan.languages.offlineReader,
+                        icon: "iconCloud",
+                        click: () => {
+                            openOfflineReader();
+                        }
+                    }).element);
                 }
                 window.siyuan.menus.menu.append(new MenuItem({
                     id: "userGuide",

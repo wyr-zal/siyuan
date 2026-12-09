@@ -5,13 +5,68 @@ import {compileModule, evaluateModule} from "../testSupport/loadModule";
 
 const source = compileModule("src/util/kernelFault.ts", ScriptTarget.ES2021);
 
+interface FakeButton {
+    listeners: Record<string, () => void>;
+    addEventListener(type: string, callback: () => void): void;
+    click(): void;
+}
+
+interface FakeNotice {
+    id: string;
+    innerHTML: string;
+    buttons: FakeButton[];
+    removed: boolean;
+    setAttribute(name: string, value: string): void;
+    querySelectorAll(selector: string): FakeButton[];
+    remove(): void;
+}
+
 const fixture = (platform = "desktop", probe: () => Promise<boolean> = async () => false) => {
-    const state = {quitting: false, probes: 0};
+    const state = {quitting: false, probes: 0, opened: 0};
     const dialogs: {options: {disableClose: boolean, content: string}, element: {id: string}}[] = [];
+    const notices = new Map<string, FakeNotice>();
     class Dialog {
         element = {id: "", setAttribute: () => {}, querySelectorAll: () => [{addEventListener: () => {}}]};
         constructor(public options: {disableClose: boolean, content: string}) { dialogs.push(this); }
     }
+    const createButton = (): FakeButton => {
+        const button: FakeButton = {
+            listeners: {},
+            addEventListener(type, callback) {
+                button.listeners[type] = callback;
+            },
+            click() {
+                button.listeners.click?.();
+            },
+        };
+        return button;
+    };
+    const document = {
+        querySelector: (selector: string) => selector === "#errorLog" ?
+            dialogs.find(dialog => dialog.element.id === "errorLog")?.element || null : null,
+        getElementById: (id: string) => notices.get(id) || null,
+        createElement: (tag: string) => {
+            assert.equal(tag, "div");
+            const notice: FakeNotice = {
+                id: "",
+                innerHTML: "",
+                buttons: [createButton(), createButton()],
+                removed: false,
+                setAttribute() {},
+                querySelectorAll: () => notice.buttons,
+                remove() {
+                    notice.removed = true;
+                    notices.delete(notice.id);
+                },
+            };
+            return notice;
+        },
+        body: {
+            appendChild(element: FakeNotice) {
+                notices.set(element.id, element);
+            },
+        },
+    };
     const dependencies: Record<string, unknown> = {
         "../constants": {Constants: {SIYUAN_VERSION: "test", DIALOG_KERNELFAULT: "dialog-kernelfault"}},
         "../dialog/adaptiveDialog": {AdaptiveDialog: Dialog},
@@ -21,13 +76,14 @@ const fixture = (platform = "desktop", probe: () => Promise<boolean> = async () 
         "../protyle/util/compatibility": {isInIOS: () => platform === "ios",
             isInMobileApp: () => platform === "mobile" || platform === "ios"},
         "./kernelConnection": {checkKernelConnection: () => { state.probes++; return probe(); }},
+        "./offlineCache": {openOfflineReader: () => { state.opened++; }},
     };
     const api = evaluateModule<typeof import("./kernelFault")>(source, {
         require: (name: string) => dependencies[name],
-        document: {querySelector: () => dialogs.find(dialog => dialog.element.id === "errorLog")},
+        document,
         window: {siyuan: {languages: new Proxy({}, {get: (_target, key) => key})}},
     });
-    return {api, state, dialogs};
+    return {api, state, dialogs, notices};
 };
 
 test("desktop faults require failed liveness confirmation and concurrent reports create one dialog", async () => {
@@ -60,13 +116,35 @@ test("shutdown and obsolete socket diagnoses cannot open late fatal dialogs", as
     assert.equal(dialogs.length, 0);
 });
 
-test("browser and mobile retain their existing connection and recovery dialogs", async () => {
-    for (const platform of ["browser", "mobile", "ios"]) {
+test("browser faults show one non-blocking notice without probing the kernel", async () => {
+    const {api, state, dialogs, notices} = fixture("browser");
+    await Promise.all([api.kernelError(), api.kernelError()]);
+    assert.equal(state.probes, 0);
+    assert.equal(dialogs.length, 0);
+    const notice = notices.get("offlineNotice");
+    assert.ok(notice);
+    assert.match(notice.innerHTML, /offlineKernelNoticeTitle/);
+    assert.match(notice.innerHTML, /offlineReaderOpen/);
+
+    notice.buttons[0].click();
+    assert.equal(state.opened, 1);
+    notice.buttons[1].click();
+    assert.equal(notices.get("offlineNotice"), undefined);
+    await api.kernelError();
+    assert.equal(notices.get("offlineNotice"), undefined);
+
+    api.clearBrowserOfflineNotice();
+    await api.kernelError();
+    assert.ok(notices.get("offlineNotice"));
+});
+
+test("mobile and iOS retain their existing connection and recovery dialogs", async () => {
+    for (const platform of ["mobile", "ios"]) {
         const {api, state, dialogs} = fixture(platform);
         await api.kernelError();
         assert.equal(state.probes, 0);
         assert.equal(dialogs.length, 1);
         assert.match(dialogs[0].options.content, new RegExp(platform === "mobile" ? "mobileKernelReconnectPrompt" :
-            platform === "ios" ? "reconnectPrompt" : "kernelFault1"));
+            "reconnectPrompt"));
     }
 });

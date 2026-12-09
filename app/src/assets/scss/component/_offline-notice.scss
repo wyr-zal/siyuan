@@ -1,0 +1,57 @@
+// 浏览器断线提示固定在右上角，不遮挡编辑器操作；原生应用仍使用模态对话框。
+.offline-notice {
+  position: fixed;
+  top: var(--b3-snackbar-top, 40px);
+  right: var(--b3-snackbar-right, 8px);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  padding: 10px 12px;
+  color: var(--b3-theme-on-surface);
+  background-color: var(--b3-theme-surface);
+  border: 1px solid var(--b3-border-color);
+  border-radius: var(--b3-border-radius);
+  box-shadow: var(--b3-dialog-shadow);
+  font-size: var(--b3-font-size);
+  line-height: 20px;
+  pointer-events: auto;
+
+  &__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  &__tip {
+    color: var(--b3-theme-on-surface-light);
+    word-break: break-word;
+  }
+
+  &__close {
+    flex: none;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .b3-button {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 520px) {
+  .offline-notice {
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}

@@ -116,6 +116,8 @@ export class Model {
     }
 
     private restoreKernelUI() {
+        const {clearBrowserOfflineNotice}: typeof import("../util/kernelFault") = require("../util/kernelFault");
+        clearBrowserOfflineNotice();
         const dialog = document.getElementById("errorLog");
         if (!dialog) return;
         // 网页在等待重连时可继续输入，恢复时保留编辑器和保存提示。
@@ -194,7 +196,11 @@ export class Model {
                 cancelTemplateHTTPExecutions();
             }
             if (ev.reason.includes("unauthenticated") || ev.reason.includes("close websocket")) {
-                if (this.browserReconnect) this.closeKernelFaultDialog();
+                if (this.browserReconnect) {
+                    this.closeKernelFaultDialog();
+                    const {clearBrowserOfflineNotice}: typeof import("../util/kernelFault") = require("../util/kernelFault");
+                    clearBrowserOfflineNotice();
+                }
                 this.clearBrowserReconnect();
                 return;
             }

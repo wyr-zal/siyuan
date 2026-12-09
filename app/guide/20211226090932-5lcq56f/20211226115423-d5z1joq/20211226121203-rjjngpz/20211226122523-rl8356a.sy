@@ -508,6 +508,58 @@
 					"Data": "。"
 				}
 			]
+		},
+		{
+			"ID": "20261206120000-ztoff1",
+			"Type": "NodeHeading",
+			"HeadingLevel": 3,
+			"Properties": {
+				"id": "20261206120000-ztoff1",
+				"updated": "20261206120000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "離線閱讀"
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-ztoff2",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-ztoff2",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "在瀏覽器中開啟思源後，會自動把筆記本中的筆記儲存到目前瀏覽器，供斷網時閱讀。每次開啟或重新整理網頁都會檢查更新，只重新匯出有變更的筆記並取代舊副本，圖片會盡量隨筆記一起儲存。加密筆記本不支援離線快取。"
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-ztoff3",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-ztoff3",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "在頂部選單中選擇"
+				},
+				{
+					"Type": "NodeTextMark",
+					"TextMarkType": "kbd",
+					"TextMarkTextContent": "離線閱讀"
+				},
+				{
+					"Type": "NodeText",
+					"Data": "可隨時閱讀已快取的筆記。網路不可用時，在瀏覽器中開啟思源也會自動進入離線閱讀。離線筆記為唯讀；可在筆記本選單選擇【清除離線快取】，或在離線閱讀中清除快取。返回思源需要網路連線。"
+				}
+			]
 		}
 	]
 }

@@ -30,6 +30,7 @@ import {
     setNoteBook
 } from "./util/pathName";
 import {registerServiceWorker} from "./util/serviceWorker";
+import {scheduleOfflineAutoCache} from "./util/offlineCache";
 import {activateQueuedAVLocate, queueAVLocateRequest} from "./protyle/render/av/locate";
 import {openFileById} from "./editor/util";
 import {activateOnboarding, ensureOnboarding} from "./onboarding";
@@ -391,6 +392,7 @@ export class App {
                         }
                         /// #endif
                         window.siyuan.isReady = true;
+                        scheduleOfflineAutoCache();
                         mainWs.flushMainMessages();
                         bootSync();
                         exitAfterSettingsReset();

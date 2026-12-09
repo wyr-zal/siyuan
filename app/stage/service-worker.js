@@ -1,6 +1,9 @@
 // REF https://github.com/MicrosoftEdge/Demos/blob/main/pwamp/sw.js
 
 const CACHE_NAME = `siyuan-${new URL(location.href).searchParams.get("v")}`;
+const SHELL_CACHE_NAME = "siyuan-offline-shell-v1";
+const OFFLINE_PAGE = "/stage/offline.html";
+const NAVIGATION_TIMEOUT = 5000;
 const INITIAL_CACHED_RESOURCES = [
     "/favicon.ico",
     "/stage/icon-large.png",
@@ -9,6 +12,16 @@ const INITIAL_CACHED_RESOURCES = [
     "/stage/protyle/js/lute/lute.min.js",
     "/stage/protyle/js/protyle-html.js"
 ];
+
+const fetchWithTimeout = async (request, timeout) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+        return await fetch(request, {signal: controller.signal});
+    } finally {
+        clearTimeout(timer);
+    }
+};
 
 self.addEventListener("install", event => {
     self.skipWaiting();
@@ -22,18 +35,22 @@ self.addEventListener("install", event => {
                 console.warn("预缓存资源失败：", resource, error);
             }
         }));
+        try {
+            const shell = await caches.open(SHELL_CACHE_NAME);
+            await shell.add(OFFLINE_PAGE);
+        } catch (error) {
+            console.warn("预缓存离线阅读页失败：", OFFLINE_PAGE, error);
+        }
     })());
 });
 
 self.addEventListener("activate", event => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.map(name => {
-            navigator.storage.estimate().then((storageStats) => {
-                if (name !== CACHE_NAME || storageStats.usage / storageStats.quota > 0.8) {
-                    return caches.delete(name)
-                }
-            })
+        await Promise.all(names.map(async name => {
+            if (name !== CACHE_NAME && name !== SHELL_CACHE_NAME) {
+                await caches.delete(name);
+            }
         }));
         await clients.claim();
     })());
@@ -50,17 +67,41 @@ self.addEventListener("fetch", event => {
     }
 
     // Don't care about anything else than GET.
-    if (event.request.method !== 'GET' ||
-        event.request.destination === "document"
-    ) {
+    if (event.request.method !== "GET") {
+        return;
+    }
+
+    // 顶层页面导航优先请求内核；网络不可用时回退到已缓存的离线阅读页。
+    if (event.request.destination === "document") {
+        event.respondWith((async () => {
+            if (url.origin === location.origin && url.pathname === OFFLINE_PAGE) {
+                const shell = await caches.open(SHELL_CACHE_NAME);
+                const cached = await shell.match(OFFLINE_PAGE);
+                if (cached) {
+                    return cached;
+                }
+            }
+            try {
+                return await fetchWithTimeout(event.request, NAVIGATION_TIMEOUT);
+            } catch {
+                const shell = await caches.open(SHELL_CACHE_NAME);
+                const cached = await shell.match(OFFLINE_PAGE);
+                if (cached) {
+                    return cached;
+                }
+                return new Response("Offline", {
+                    status: 503,
+                    headers: {"Content-Type": "text/plain; charset=utf-8"},
+                });
+            }
+        })());
         return;
     }
 
     // 启动页外观的选择和资源由内核校验，始终请求当前版本，避免切换或更新后命中旧缓存。
     if (url.origin === location.origin &&
         (url.pathname === "/api/system/getBootAppearance" ||
-            url.pathname.startsWith("/boot-appearance-assets/"))
-    ) {
+            url.pathname.startsWith("/boot-appearance-assets/"))) {
         event.respondWith(fetch(event.request, {cache: "no-store"}));
         return;
     }
@@ -86,7 +127,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
         const cachedResponse = await cache.match(event.request);
-        if (cachedResponse && cachedResponse.type !== 'opaque') {
+        if (cachedResponse && cachedResponse.type !== "opaque") {
             return cachedResponse;
         } else {
             const fetchResponse = await fetch(event.request);

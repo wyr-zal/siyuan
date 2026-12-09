@@ -18,6 +18,7 @@
 @use "component/sync-checkout" as *;
 @use "component/button" as *;
 @use "component/snackbar" as *;
+@use "component/offline-notice" as *;
 @use "component/form" as *;
 @use "component/text-field" as *;
 @use "component/select" as *;

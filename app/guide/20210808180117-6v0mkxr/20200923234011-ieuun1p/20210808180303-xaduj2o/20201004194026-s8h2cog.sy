@@ -523,6 +523,58 @@
 					"Data": "."
 				}
 			]
+		},
+		{
+			"ID": "20261206120000-enoff1",
+			"Type": "NodeHeading",
+			"HeadingLevel": 3,
+			"Properties": {
+				"id": "20261206120000-enoff1",
+				"updated": "20261206120000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "Offline reading"
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-enoff2",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-enoff2",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "After SiYuan opens in the browser, notes in your notebooks are saved automatically in this browser for offline reading. Each time you open or refresh the page, updates are checked and only changed notes are exported to replace the old copies; images are stored with the notes when possible. Encrypted notebooks are not supported."
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-enoff3",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-enoff3",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "Choose "
+				},
+				{
+					"Type": "NodeTextMark",
+					"TextMarkType": "kbd",
+					"TextMarkTextContent": "Offline Reading"
+				},
+				{
+					"Type": "NodeText",
+					"Data": " from the top menu to read cached notes at any time. When the network is unavailable, opening SiYuan in this browser also switches to Offline Reading. Cached notes are read-only; use 【Clear Offline Cache】 in the notebook menu or the buttons in Offline Reading to remove them. Returning to SiYuan requires a network connection."
+				}
+			]
 		}
 	]
 }

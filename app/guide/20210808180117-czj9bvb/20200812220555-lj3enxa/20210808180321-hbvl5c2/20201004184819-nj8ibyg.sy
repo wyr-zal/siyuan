@@ -509,6 +509,58 @@
 					"Data": "。"
 				}
 			]
+		},
+		{
+			"ID": "20261206120000-zcoff1",
+			"Type": "NodeHeading",
+			"HeadingLevel": 3,
+			"Properties": {
+				"id": "20261206120000-zcoff1",
+				"updated": "20261206120000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "离线阅读"
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-zcoff2",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-zcoff2",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "在浏览器中打开思源后，会自动把笔记本中的笔记保存到当前浏览器，供断网时阅读。每次打开或刷新网页都会检查更新，只重新导出有变化的笔记并替换旧副本，图片会尽量随笔记一起保存。加密笔记本不支持离线缓存。"
+				}
+			]
+		},
+		{
+			"ID": "20261206120000-zcoff3",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261206120000-zcoff3",
+				"updated": "20261208230000"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "在顶部菜单中选择"
+				},
+				{
+					"Type": "NodeTextMark",
+					"TextMarkType": "kbd",
+					"TextMarkTextContent": "离线阅读"
+				},
+				{
+					"Type": "NodeText",
+					"Data": "可随时阅读已缓存的笔记。网络不可用时，在浏览器中打开思源也会自动进入离线阅读。离线笔记为只读；可在笔记本菜单选择【清除离线缓存】，或在离线阅读中清除缓存。返回思源需要网络连接。"
+				}
+			]
 		}
 	]
 }

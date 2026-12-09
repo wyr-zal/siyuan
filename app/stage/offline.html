@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#1e1e1e">
+    <title>SiYuan Offline</title>
+    <style>
+        :root {
+            --bg: #f6f7f8;
+            --surface: #ffffff;
+            --surface-hover: #eef1f4;
+            --text: #202124;
+            --text-secondary: #5f6368;
+            --border: #e2e5e9;
+            --accent: #3573f0;
+            --accent-soft: #e8f0fe;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .12);
+            color-scheme: light;
+        }
+
+        html[data-theme-mode="1"] {
+            --bg: #1b1c1e;
+            --surface: #252629;
+            --surface-hover: #303236;
+            --text: #e6e7e9;
+            --text-secondary: #a0a3a8;
+            --border: #3a3c40;
+            --accent: #6f9cf7;
+            --accent-soft: #2b3a55;
+            --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        button, input {
+            font: inherit;
+            color: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .reader-header {
+            flex: none;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 16px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .reader-header__title {
+            font-weight: 600;
+            font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .reader-header__spacer {
+            flex: 1;
+        }
+
+        .reader-button {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .reader-button:hover {
+            background: var(--surface-hover);
+        }
+
+        .reader-button--primary {
+            border-color: transparent;
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .reader-button--primary:hover {
+            background: var(--accent);
+            opacity: .9;
+        }
+
+        .reader-button--text {
+            border-color: transparent;
+            background: transparent;
+            color: var(--text-secondary);
+        }
+
+        .reader-button--text:hover {
+            background: var(--surface-hover);
+            color: var(--text);
+        }
+
+        .reader-layout {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+        }
+
+        .reader-sidebar {
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+        }
+
+        .reader-sidebar__search {
+            flex: none;
+            padding: 10px 12px;
+        }
+
+        .reader-search {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            padding: 7px 10px;
+            outline: none;
+        }
+
+        .reader-search:focus {
+            border-color: var(--accent);
+        }
+
+        .reader-notebooks {
+            flex: none;
+            max-height: 34%;
+            overflow: auto;
+            border-bottom: 1px solid var(--border);
+            padding: 4px 8px 8px;
+        }
+
+        .reader-notebook {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            background: transparent;
+            border-radius: 6px;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .reader-notebook:hover {
+            background: var(--surface-hover);
+        }
+
+        .reader-notebook--active {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .reader-notebook__name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .reader-notebook__count {
+            flex: none;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .reader-docs {
+            flex: 1;
+            min-height: 0;
+            overflow: auto;
+            padding: 8px;
+        }
+
+        .reader-doc {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            border-radius: 6px;
+            padding: 8px 10px;
+            text-align: left;
+            line-height: 1.45;
+            color: var(--text);
+        }
+
+        .reader-doc:hover {
+            background: var(--surface-hover);
+        }
+
+        .reader-doc--active {
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+
+        .reader-main {
+            min-width: 0;
+            min-height: 0;
+            position: relative;
+            background: var(--bg);
+        }
+
+        .reader-frame {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            background: transparent;
+        }
+
+        .reader-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 24px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .reader-empty__title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .reader-empty--hidden {
+            display: none;
+        }
+
+        .reader-meta {
+            padding: 8px 12px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reader-meta__spacer {
+            flex: 1;
+        }
+
+        .reader-menu-toggle {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .reader-layout {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+            }
+
+            .reader-sidebar {
+                border-right: 0;
+                border-bottom: 1px solid var(--border);
+                max-height: 38vh;
+            }
+
+            .reader-menu-toggle {
+                display: inline-block;
+            }
+
+            body.reader-sidebar-collapsed .reader-sidebar {
+                display: none;
+            }
+
+            .reader-layout {
+                grid-template-rows: minmax(0, 1fr);
+            }
+
+            .reader-header {
+                padding-left: 10px;
+                padding-right: 10px;
+                gap: 8px;
+            }
+
+            .reader-header__title {
+                font-size: 14px;
+            }
+
+            #clearButton {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+<header class="reader-header">
+    <button class="reader-button reader-menu-toggle" id="menuToggle" type="button" aria-label="Menu">☰</button>
+    <div class="reader-header__title" id="readerTitle">离线阅读</div>
+    <div class="reader-header__spacer"></div>
+    <button class="reader-button" id="backButton" type="button">返回应用</button>
+    <button class="reader-button reader-button--text" id="clearButton" type="button">清除全部缓存</button>
+</header>
+<div class="reader-layout">
+    <aside class="reader-sidebar" id="sidebar">
+        <div class="reader-sidebar__search">
+            <input class="reader-search" id="searchInput" type="search" autocomplete="off">
+        </div>
+        <nav class="reader-notebooks" id="notebookList"></nav>
+        <div class="reader-docs" id="docList"></div>
+        <div class="reader-meta">
+            <span id="cacheTime"></span>
+            <span class="reader-meta__spacer"></span>
+            <button class="reader-button reader-button--text" id="clearNotebookButton" type="button">清除本笔记本</button>
+        </div>
+    </aside>
+    <main class="reader-main">
+        <iframe class="reader-frame" id="docFrame" sandbox="allow-same-origin allow-popups" referrerpolicy="no-referrer"
+                title="Offline document"></iframe>
+        <div class="reader-empty" id="emptyState">
+            <div class="reader-empty__title" id="emptyTitle"></div>
+            <div id="emptyTip"></div>
+        </div>
+    </main>
+</div>
+<script>
+    (() => {
+        const DB_NAME = "siyuan-offline";
+        const DB_VERSION = 1;
+        const STORE_NOTEBOOKS = "notebooks";
+        const STORE_DOCS = "docs";
+        const STORE_ASSETS = "assets";
+        const STORE_META = "meta";
+
+        const fallbackLabels = {
+            "zh": {
+                title: "离线阅读",
+                search: "搜索笔记",
+                empty: "还没有离线缓存",
+                emptyTip: "联网时右键笔记本，选择「离线阅读 - 缓存到浏览器」",
+                cachedAt: "缓存于 ${time}",
+                docs: "${count} 篇",
+                back: "返回应用",
+                onlineRequired: "需要联网才能返回应用",
+                clearAll: "清除全部缓存",
+                clearNotebook: "清除本笔记本",
+                clearAllConfirm: "确定清除全部离线缓存吗？",
+                clearNotebookConfirm: "确定清除「${name}」的离线缓存吗？",
+                cancel: "取消",
+                confirm: "确定",
+                loading: "正在加载...",
+                selectDoc: "从左侧选择一篇笔记开始阅读",
+                failed: "读取离线缓存失败",
+            },
+            "en": {
+                title: "Offline Reading",
+                search: "Search notes",
+                empty: "No offline cache yet",
+                emptyTip: "While online, right-click a notebook and choose \"Offline Reading - Cache to Browser\"",
+                cachedAt: "Cached at ${time}",
+                docs: "${count} notes",
+                back: "Back to app",
+                onlineRequired: "Network is required to return to the app",
+                clearAll: "Clear all cache",
+                clearNotebook: "Clear this notebook",
+                clearAllConfirm: "Clear all offline cache?",
+                clearNotebookConfirm: "Clear the offline cache of \"${name}\"?",
+                cancel: "Cancel",
+                confirm: "Confirm",
+                loading: "Loading...",
+                selectDoc: "Select a note from the left to start reading",
+                failed: "Failed to read the offline cache",
+            },
+        };
+
+        const state = {
+            notebooks: [],
+            docs: [],
+            labels: {},
+            appearance: {mode: 0, themeLight: "daylight", themeDark: "midnight"},
+            assets: {},
+            activeNotebook: "",
+            activeDoc: "",
+            query: "",
+        };
+
+        const elements = {
+            title: document.getElementById("readerTitle"),
+            back: document.getElementById("backButton"),
+            clearAll: document.getElementById("clearButton"),
+            clearNotebook: document.getElementById("clearNotebookButton"),
+            search: document.getElementById("searchInput"),
+            notebooks: document.getElementById("notebookList"),
+            docs: document.getElementById("docList"),
+            cacheTime: document.getElementById("cacheTime"),
+            frame: document.getElementById("docFrame"),
+            empty: document.getElementById("emptyState"),
+            emptyTitle: document.getElementById("emptyTitle"),
+            emptyTip: document.getElementById("emptyTip"),
+            menuToggle: document.getElementById("menuToggle"),
+        };
+
+        const openDatabase = () => new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onupgradeneeded = () => {
+                const db = request.result;
+                if (!db.objectStoreNames.contains(STORE_NOTEBOOKS)) {
+                    db.createObjectStore(STORE_NOTEBOOKS, {keyPath: "id"});
+                }
+                if (!db.objectStoreNames.contains(STORE_DOCS)) {
+                    const docs = db.createObjectStore(STORE_DOCS, {keyPath: "id"});
+                    docs.createIndex("notebook", "notebook", {unique: false});
+                }
+                if (!db.objectStoreNames.contains(STORE_ASSETS)) {
+                    db.createObjectStore(STORE_ASSETS, {keyPath: "key"});
+                }
+                if (!db.objectStoreNames.contains(STORE_META)) {
+                    db.createObjectStore(STORE_META, {keyPath: "key"});
+                }
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+
+        const requestResult = (request) => new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+        });
+
+        const transactionDone = (transaction) => new Promise((resolve, reject) => {
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error);
+            transaction.onabort = () => reject(transaction.error);
+        });
+
+        const label = (key, replacements = {}) => {
+            let value = state.labels[key] || key;
+            Object.keys(replacements).forEach((name) => {
+                value = String(value).split("${" + name + "}").join(String(replacements[name]));
+            });
+            return value;
+        };
+
+        const formatTime = (timestamp) => {
+            if (!timestamp) {
+                return "";
+            }
+            try {
+                return new Date(timestamp).toLocaleString();
+            } catch {
+                return "";
+            }
+        };
+
+        const applyAppearance = () => {
+            const mode = Number(state.appearance.mode) === 1 ? "1" : "0";
+            document.documentElement.setAttribute("data-theme-mode", mode);
+        };
+
+        const showEmpty = (title, tip) => {
+            elements.emptyTitle.textContent = title;
+            elements.emptyTip.textContent = tip || "";
+            elements.empty.classList.remove("reader-empty--hidden");
+            elements.frame.removeAttribute("srcdoc");
+        };
+
+        const hideEmpty = () => {
+            elements.empty.classList.add("reader-empty--hidden");
+        };
+
+        const renderNotebooks = () => {
+            elements.notebooks.textContent = "";
+            state.notebooks.forEach((notebook) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "reader-notebook" + (notebook.id === state.activeNotebook ? " reader-notebook--active" : "");
+                const name = document.createElement("span");
+                name.className = "reader-notebook__name";
+                name.textContent = notebook.name || notebook.id;
+                const count = document.createElement("span");
+                count.className = "reader-notebook__count";
+                count.textContent = label("docs", {count: notebook.docCount || 0});
+                button.append(name, count);
+                button.addEventListener("click", () => {
+                    void selectNotebook(notebook.id);
+                    document.body.classList.add("reader-sidebar-collapsed");
+                });
+                elements.notebooks.appendChild(button);
+            });
+        };
+
+        const renderDocs = () => {
+            elements.docs.textContent = "";
+            const query = state.query.trim().toLowerCase();
+            const docs = state.docs.filter((doc) => {
+                if (!query) {
+                    return true;
+                }
+                return String(doc.title || "").toLowerCase().includes(query) ||
+                    String(doc.text || "").toLowerCase().includes(query);
+            });
+            if (docs.length === 0) {
+                const empty = document.createElement("div");
+                empty.className = "reader-meta";
+                empty.textContent = label("selectDoc");
+                elements.docs.appendChild(empty);
+                return;
+            }
+            docs.forEach((doc) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "reader-doc" + (doc.id === state.activeDoc ? " reader-doc--active" : "");
+                button.textContent = doc.title || doc.id;
+                button.addEventListener("click", () => {
+                    void openDoc(doc);
+                    document.body.classList.add("reader-sidebar-collapsed");
+                });
+                elements.docs.appendChild(button);
+            });
+        };
+
+        const buildDocumentHTML = (doc) => {
+            const mode = Number(state.appearance.mode) === 1;
+            const theme = mode ? state.appearance.themeDark : state.appearance.themeLight;
+            const css = [
+                state.assets.baseCss || "",
+                state.assets["themeCss:" + theme] || "",
+                state.assets.inlineCss || "",
+                "html,body{margin:0;padding:0;background:transparent;}" +
+                ".protyle-wysiwyg{padding:24px 40px 80px;max-width:860px;margin:0 auto;box-sizing:border-box;}" +
+                "@media(max-width:600px){.protyle-wysiwyg{padding:16px 16px 60px;}}",
+            ].join("\n").replace(/<\/style/gi, "<\\/style");
+            return "<!DOCTYPE html><html lang=\"" + (state.appearance.lang || "zh-CN") + "\" data-theme-mode=\"" +
+                (mode ? "1" : "0") + "\"><head><meta charset=\"utf-8\"><base href=\"" + location.origin +
+                "/\"><style>" + css + "</style></head><body><div class=\"protyle-wysiwyg\">" +
+                (doc.html || "") + "</div></body></html>";
+        };
+
+        const openDoc = async (doc) => {
+            state.activeDoc = doc.id;
+            renderDocs();
+            elements.frame.srcdoc = buildDocumentHTML(doc);
+            hideEmpty();
+            if (window.innerWidth <= 720) {
+                document.body.classList.add("reader-sidebar-collapsed");
+            }
+        };
+
+        const selectNotebook = async (notebookId) => {
+            state.activeNotebook = notebookId;
+            const notebook = state.notebooks.find((item) => item.id === notebookId);
+            if (!notebook) {
+                state.docs = [];
+                renderNotebooks();
+                renderDocs();
+                showEmpty(label("empty"), label("emptyTip"));
+                return;
+            }
+            const db = await openDatabase();
+            const transaction = db.transaction(STORE_DOCS, "readonly");
+            const index = transaction.objectStore(STORE_DOCS).index("notebook");
+            const docs = await requestResult(index.getAll(IDBKeyRange.only(notebookId)));
+            state.docs = docs
+                .filter((doc) => doc.generation === notebook.generation)
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+            state.activeDoc = "";
+            renderNotebooks();
+            renderDocs();
+            elements.cacheTime.textContent = label("cachedAt", {time: formatTime(notebook.cachedAt)});
+            if (state.docs.length > 0) {
+                showEmpty(label("selectDoc"), "");
+            } else {
+                showEmpty(label("empty"), label("emptyTip"));
+            }
+        };
+
+        const load = async () => {
+            const language = String(navigator.language || "zh-CN").toLowerCase();
+            const fallback = language.startsWith("zh") ? fallbackLabels.zh : fallbackLabels.en;
+            try {
+                const db = await openDatabase();
+                const transaction = db.transaction([STORE_NOTEBOOKS, STORE_ASSETS, STORE_META], "readonly");
+                const notebooksRequest = transaction.objectStore(STORE_NOTEBOOKS).getAll();
+                const assetsRequest = transaction.objectStore(STORE_ASSETS).getAll();
+                const labelsRequest = transaction.objectStore(STORE_META).get("labels");
+                const [notebooks, assets, labels] = await Promise.all([
+                    requestResult(notebooksRequest),
+                    requestResult(assetsRequest),
+                    requestResult(labelsRequest),
+                ]);
+                state.labels = Object.assign({}, fallback, labels && labels.value ? labels.value : {});
+                state.assets = {};
+                assets.forEach((asset) => {
+                    state.assets[asset.key] = asset.content;
+                });
+                if (state.assets.appearance) {
+                    try {
+                        state.appearance = Object.assign(state.appearance, JSON.parse(state.assets.appearance));
+                    } catch {
+                        // 外观信息损坏时沿用默认主题。
+                    }
+                }
+                state.notebooks = notebooks.sort((a, b) => (b.cachedAt || 0) - (a.cachedAt || 0));
+            } catch (error) {
+                showEmpty(label("failed"), String(error && error.message ? error.message : error));
+                return;
+            }
+            applyAppearance();
+            elements.title.textContent = label("title");
+            elements.search.placeholder = label("search");
+            elements.back.textContent = label("back");
+            elements.clearAll.textContent = label("clearAll");
+            elements.clearNotebook.textContent = label("clearNotebook");
+            renderNotebooks();
+            if (state.notebooks.length > 0) {
+                await selectNotebook(state.notebooks[0].id);
+            } else {
+                showEmpty(label("empty"), label("emptyTip"));
+            }
+        };
+
+        const clearNotebook = async (notebookId) => {
+            const notebook = state.notebooks.find((item) => item.id === notebookId);
+            if (!notebook || !window.confirm(label("clearNotebookConfirm", {name: notebook.name || notebook.id}))) {
+                return;
+            }
+            const db = await openDatabase();
+            const transaction = db.transaction([STORE_NOTEBOOKS, STORE_DOCS], "readwrite");
+            transaction.objectStore(STORE_NOTEBOOKS).delete(notebookId);
+            const index = transaction.objectStore(STORE_DOCS).index("notebook");
+            const cursorRequest = index.openCursor(IDBKeyRange.only(notebookId));
+            cursorRequest.onsuccess = () => {
+                const cursor = cursorRequest.result;
+                if (!cursor) {
+                    return;
+                }
+                cursor.delete();
+                cursor.continue();
+            };
+            await transactionDone(transaction);
+            state.notebooks = state.notebooks.filter((item) => item.id !== notebookId);
+            state.docs = [];
+            state.activeNotebook = "";
+            state.activeDoc = "";
+            renderNotebooks();
+            renderDocs();
+            if (state.notebooks.length > 0) {
+                await selectNotebook(state.notebooks[0].id);
+            } else {
+                elements.cacheTime.textContent = "";
+                showEmpty(label("empty"), label("emptyTip"));
+            }
+        };
+
+        const clearAll = async () => {
+            if (!window.confirm(label("clearAllConfirm"))) {
+                return;
+            }
+            const db = await openDatabase();
+            const transaction = db.transaction([STORE_NOTEBOOKS, STORE_DOCS, STORE_ASSETS, STORE_META], "readwrite");
+            transaction.objectStore(STORE_NOTEBOOKS).clear();
+            transaction.objectStore(STORE_DOCS).clear();
+            transaction.objectStore(STORE_ASSETS).clear();
+            transaction.objectStore(STORE_META).clear();
+            await transactionDone(transaction);
+            state.notebooks = [];
+            state.docs = [];
+            state.activeNotebook = "";
+            state.activeDoc = "";
+            elements.cacheTime.textContent = "";
+            renderNotebooks();
+            renderDocs();
+            showEmpty(label("empty"), label("emptyTip"));
+        };
+
+        const backToApp = async () => {
+            try {
+                const response = await fetch("/api/system/version", {cache: "no-store", credentials: "same-origin"});
+                if (response.ok) {
+                    location.href = "/";
+                    return;
+                }
+            } catch {
+                // 服务端不可达时保持离线阅读。
+            }
+            window.alert(label("onlineRequired"));
+        };
+
+        elements.search.addEventListener("input", () => {
+            state.query = elements.search.value;
+            renderDocs();
+        });
+        elements.back.addEventListener("click", () => void backToApp());
+        elements.clearAll.addEventListener("click", () => void clearAll());
+        elements.clearNotebook.addEventListener("click", () => {
+            if (state.activeNotebook) {
+                void clearNotebook(state.activeNotebook);
+            }
+        });
+        elements.menuToggle.addEventListener("click", () => {
+            document.body.classList.toggle("reader-sidebar-collapsed");
+        });
+        void load();
+    })();
+</script>
+</body>
+</html>

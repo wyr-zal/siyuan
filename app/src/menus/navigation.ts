@@ -46,6 +46,7 @@ import {addBlocksToDatabase} from "../protyle/render/av/addToDatabase";
 import {getDocTreeActionItems, getDocTreeDeleteItems, getDocTreeTopPaths} from "./navigationSelection";
 import {getConfiguredChildrenSortMode} from "../util/fileTreeSort";
 import {getHostCapabilities} from "../util/hostCapabilities";
+import {clearNotebookOfflineCache, isOfflineCacheSupported, openOfflineReader} from "../util/offlineCache";
 /// #if MOBILE
 import {openEmojiPanel, unicode2Emoji} from "../emoji";
 import {openMobileFileById, openMobileFileByIdInNewTab} from "../mobile/editor";
@@ -660,6 +661,35 @@ const initNotebookMenu = (app: App, selection: IDocTreeMenuContext, item: IDocTr
             /// #endif
         }
     }).element);
+    if (isOfflineCacheSupported()) {
+        window.siyuan.menus.menu.append(new MenuItem({
+            id: "offlineReader",
+            icon: "iconCloud",
+            label: window.siyuan.languages.offlineReader,
+            type: "submenu",
+            submenu: [{
+                id: "offlineOpen",
+                icon: "iconOpenWindow",
+                label: window.siyuan.languages.offlineReaderOpen,
+                click: () => openOfflineReader(),
+            }, {
+                id: "offlineClear",
+                icon: "iconTrashcan",
+                label: window.siyuan.languages.offlineReaderClear,
+                click: () => {
+                    confirmDialog({
+                        title: window.siyuan.languages.offlineReaderClear,
+                        text: window.siyuan.languages.offlineReaderClearConfirm.replace("${name}", name),
+                        confirm: () => {
+                            void clearNotebookOfflineCache(notebookId).then(() => {
+                                showMessage(window.siyuan.languages.offlineReaderCleared);
+                            });
+                        },
+                    });
+                },
+            }],
+        }).element);
+    }
     if (!window.siyuan.config.readonly) {
         window.siyuan.menus.menu.append(new MenuItem({
             id: "replace",
