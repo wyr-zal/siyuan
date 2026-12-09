@@ -14,10 +14,11 @@ interface FakeButton {
 interface FakeNotice {
     id: string;
     innerHTML: string;
-    buttons: FakeButton[];
+    dataset: Record<string, string>;
+    button: FakeButton;
     removed: boolean;
     setAttribute(name: string, value: string): void;
-    querySelectorAll(selector: string): FakeButton[];
+    querySelector(selector: string): FakeButton;
     remove(): void;
 }
 
@@ -50,10 +51,11 @@ const fixture = (platform = "desktop", probe: () => Promise<boolean> = async () 
             const notice: FakeNotice = {
                 id: "",
                 innerHTML: "",
-                buttons: [createButton(), createButton()],
+                dataset: {},
+                button: createButton(),
                 removed: false,
                 setAttribute() {},
-                querySelectorAll: () => notice.buttons,
+                querySelector: () => notice.button,
                 remove() {
                     notice.removed = true;
                     notices.delete(notice.id);
@@ -76,12 +78,13 @@ const fixture = (platform = "desktop", probe: () => Promise<boolean> = async () 
         "../protyle/util/compatibility": {isInIOS: () => platform === "ios",
             isInMobileApp: () => platform === "mobile" || platform === "ios"},
         "./kernelConnection": {checkKernelConnection: () => { state.probes++; return probe(); }},
-        "./offlineCache": {openOfflineReader: () => { state.opened++; }},
+        "./offlineRead": {enterOfflineReading: async () => { state.opened++; return true; }},
     };
     const api = evaluateModule<typeof import("./kernelFault")>(source, {
         require: (name: string) => dependencies[name],
         document,
-        window: {siyuan: {languages: new Proxy({}, {get: (_target, key) => key})}},
+        navigator: {onLine: true},
+        window: {siyuan: {isReady: true, languages: new Proxy({}, {get: (_target, key) => key})}},
     });
     return {api, state, dialogs, notices};
 };
@@ -116,19 +119,20 @@ test("shutdown and obsolete socket diagnoses cannot open late fatal dialogs", as
     assert.equal(dialogs.length, 0);
 });
 
-test("browser faults show one non-blocking notice without probing the kernel", async () => {
+test("browser faults enter offline reading after a failed probe and keep a dismissible notice", async () => {
     const {api, state, dialogs, notices} = fixture("browser");
-    await Promise.all([api.kernelError(), api.kernelError()]);
-    assert.equal(state.probes, 0);
+    await api.kernelError();
+    assert.equal(state.probes, 1);
+    assert.equal(state.opened, 1);
     assert.equal(dialogs.length, 0);
     const notice = notices.get("offlineNotice");
     assert.ok(notice);
     assert.match(notice.innerHTML, /offlineKernelNoticeTitle/);
-    assert.match(notice.innerHTML, /offlineReaderOpen/);
-
-    notice.buttons[0].click();
-    assert.equal(state.opened, 1);
-    notice.buttons[1].click();
+    api.showBrowserOfflineNotice(true);
+    const reading = notices.get("offlineNotice");
+    assert.ok(reading);
+    assert.match(reading.innerHTML, /offlineReadingTitle/);
+    reading.button.click();
     assert.equal(notices.get("offlineNotice"), undefined);
     await api.kernelError();
     assert.equal(notices.get("offlineNotice"), undefined);

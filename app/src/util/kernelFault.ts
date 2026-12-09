@@ -12,28 +12,26 @@ export const clearBrowserOfflineNotice = () => {
     document.getElementById("offlineNotice")?.remove();
 };
 
-const showBrowserOfflineNotice = () => {
-    if (browserNoticeDismissed || document.getElementById("offlineNotice")) {
-        return;
+export const showBrowserOfflineNotice = (reading = false) => {
+    if (browserNoticeDismissed) return;
+    const existing = document.getElementById("offlineNotice");
+    if (existing) {
+        if (!reading || existing.dataset.reading === "true") return;
+        existing.remove();
     }
     const notice = document.createElement("div");
+    if (reading) notice.dataset.reading = "true";
     notice.id = "offlineNotice";
     notice.className = "offline-notice";
     notice.setAttribute("role", "status");
     notice.setAttribute("aria-live", "polite");
     notice.innerHTML = `<div class="offline-notice__body">
-    <div class="offline-notice__title">🍵 ${window.siyuan.languages.offlineKernelNoticeTitle} <small>v${Constants.SIYUAN_VERSION}</small></div>
+    <div class="offline-notice__title">🍵 ${window.siyuan.languages[reading ? "offlineReadingTitle" : "offlineKernelNoticeTitle"]} <small>v${Constants.SIYUAN_VERSION}</small></div>
     <div class="offline-notice__tip">${window.siyuan.languages.offlineKernelNoticeTip}</div>
 </div>
-<button class="b3-button b3-button--outline">${window.siyuan.languages.offlineReaderOpen}</button>
 <button class="b3-button b3-button--text offline-notice__close" aria-label="${window.siyuan.languages.close}">×</button>`;
     document.body.appendChild(notice);
-    const buttons = notice.querySelectorAll(".b3-button");
-    buttons[0]?.addEventListener("click", () => {
-        const {openOfflineReader}: typeof import("./offlineCache") = require("./offlineCache");
-        openOfflineReader();
-    });
-    buttons[1]?.addEventListener("click", () => {
+    notice.querySelector(".offline-notice__close")?.addEventListener("click", () => {
         browserNoticeDismissed = true;
         notice.remove();
     });
@@ -44,7 +42,12 @@ export const kernelError = async (isObsolete = () => false) => {
         return;
     }
     if (isBrowser() && !isInMobileApp()) {
+        if (!window.siyuan?.isReady) return;
         showBrowserOfflineNotice();
+        if (!navigator.onLine || !await checkKernelConnection()) {
+            const {enterOfflineReading}: typeof import("./offlineRead") = require("./offlineRead");
+            if (!isObsolete()) await enterOfflineReading();
+        }
         return;
     }
     if (!isBrowser() && !isInMobileApp() && await checkKernelConnection()) {

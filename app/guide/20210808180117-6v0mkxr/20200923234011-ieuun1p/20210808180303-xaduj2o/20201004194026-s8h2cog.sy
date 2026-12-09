@@ -549,7 +549,7 @@
 			"Children": [
 				{
 					"Type": "NodeText",
-					"Data": "After SiYuan opens in the browser, notes in your notebooks are saved automatically in this browser for offline reading. Each time you open or refresh the page, updates are checked and only changed notes are exported to replace the old copies; images are stored with the notes when possible. Encrypted notebooks are not supported."
+					"Data": "While you are signed in online, SiYuan saves the document tree, notes and supported images from open, unencrypted notebooks in this browser. Locking SiYuan clears the offline cache in the browser."
 				}
 			]
 		},
@@ -563,16 +563,16 @@
 			"Children": [
 				{
 					"Type": "NodeText",
-					"Data": "Choose "
+					"Data": "Open "
 				},
 				{
 					"Type": "NodeTextMark",
 					"TextMarkType": "kbd",
-					"TextMarkTextContent": "Offline Reading"
+					"TextMarkTextContent": "Offline Cache Status"
 				},
 				{
 					"Type": "NodeText",
-					"Data": " from the top menu to read cached notes at any time. When the network is unavailable, opening SiYuan in this browser also switches to Offline Reading. Cached notes are read-only; use 【Clear Offline Cache】 in the notebook menu or the buttons in Offline Reading to remove them. Returning to SiYuan requires a network connection."
+					"Data": " in the main menu to check what has been cached. When the connection is lost, open or refresh the usual SiYuan address and read cached notes in the document tree and editor. SiYuan loads live content when the connection returns. Use Clear Offline Cache in the notebook menu to clear that notebook’s cache."
 				}
 			]
 		}

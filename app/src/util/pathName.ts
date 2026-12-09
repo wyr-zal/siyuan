@@ -124,9 +124,20 @@ export const parseUriInfo = (): ISiYuanUriBlockInfo => {
 
 /* redirect to auth page */
 export const redirectToCheckAuth = async (to: string = window.location.href) => {
-    if (window.siyuan.config.readonly || window.siyuan.isPublish) {
+    if (window.siyuan.isPublish || (window.siyuan.config.readonly &&
+        !document.documentElement?.hasAttribute("data-offline-reading"))) {
         return;
     }
+    /// #if BROWSER
+    const {clearOfflineSession, isOfflineCacheSupported, isOfflineReading, leaveOfflineOnAuthLoss}: typeof import("./offlineRead") = require("./offlineRead");
+    if (isOfflineCacheSupported()) {
+        await clearOfflineSession();
+        if (isOfflineReading()) {
+            leaveOfflineOnAuthLoss();
+            return;
+        }
+    }
+    /// #endif
 
     const url = new URL(window.location.origin);
     url.pathname = "/check-auth";

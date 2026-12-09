@@ -46,7 +46,8 @@ import {addBlocksToDatabase} from "../protyle/render/av/addToDatabase";
 import {getDocTreeActionItems, getDocTreeDeleteItems, getDocTreeTopPaths} from "./navigationSelection";
 import {getConfiguredChildrenSortMode} from "../util/fileTreeSort";
 import {getHostCapabilities} from "../util/hostCapabilities";
-import {clearNotebookOfflineCache, isOfflineCacheSupported, openOfflineReader} from "../util/offlineCache";
+import {clearNotebookOfflineCache, showOfflineCacheStatus} from "../util/offlineCache";
+import {isOfflineCacheSupported} from "../util/offlineRead";
 /// #if MOBILE
 import {openEmojiPanel, unicode2Emoji} from "../emoji";
 import {openMobileFileById, openMobileFileByIdInNewTab} from "../mobile/editor";
@@ -669,9 +670,9 @@ const initNotebookMenu = (app: App, selection: IDocTreeMenuContext, item: IDocTr
             type: "submenu",
             submenu: [{
                 id: "offlineOpen",
-                icon: "iconOpenWindow",
-                label: window.siyuan.languages.offlineReaderOpen,
-                click: () => openOfflineReader(),
+                icon: "iconCloud",
+                label: window.siyuan.languages.offlineCacheStatus,
+                click: () => { void showOfflineCacheStatus(notebookId); },
             }, {
                 id: "offlineClear",
                 icon: "iconTrashcan",

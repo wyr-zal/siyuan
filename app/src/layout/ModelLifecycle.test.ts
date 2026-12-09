@@ -155,6 +155,7 @@ test("browser main socket tolerates a short outage and reports a flapping connec
             clearBrowserOfflineNotice: () => { offlineNoticeVisible = false; },
         },
         "../util/reloadSync": {reloadSync: (_app: unknown, _data: unknown, hideMsg: boolean) => reloads.push(hideMsg)},
+        "../util/offlineRead": {clearOfflineSession: async () => {}, leaveOfflineOnAuthLoss: () => {}},
     };
     const window = {location: {protocol: "https:", host: "local"}, siyuan: {isReady: true,
         ws: undefined as InstanceType<typeof api.Model>, dialogs: [{element: dialog, destroy: () => faultVisible = false}]}};

@@ -116,8 +116,10 @@ export class Model {
     }
 
     private restoreKernelUI() {
-        const {clearBrowserOfflineNotice}: typeof import("../util/kernelFault") = require("../util/kernelFault");
-        clearBrowserOfflineNotice();
+        if (!document.documentElement?.hasAttribute("data-offline-reading")) {
+            const {clearBrowserOfflineNotice}: typeof import("../util/kernelFault") = require("../util/kernelFault");
+            clearBrowserOfflineNotice();
+        }
         const dialog = document.getElementById("errorLog");
         if (!dialog) return;
         // 网页在等待重连时可继续输入，恢复时保留编辑器和保存提示。
@@ -147,6 +149,12 @@ export class Model {
             }
             if (options.type === "main" && window.siyuan.isReady) {
                 this.send("ready", {});
+                if (document.documentElement?.hasAttribute("data-offline-reading")) {
+                    const {resumeOnlineReading}: typeof import("../util/offlineRead") = require("../util/offlineRead");
+                    void resumeOnlineReading();
+                    this.clearBrowserReconnect();
+                    return;
+                }
                 const {reconcileSyncCheckout}: typeof import("../sync/checkoutProgress") = require("../sync/checkoutProgress");
                 void reconcileSyncCheckout(options.id, true);
                 const {reloadSettingsResetOnReconnect}: typeof import("../config/setting/reset") = require("../config/setting/reset");
@@ -195,7 +203,12 @@ export class Model {
                 const {cancelTemplateHTTPExecutions}: typeof import("../template/http") = require("../template/http");
                 cancelTemplateHTTPExecutions();
             }
-            if (ev.reason.includes("unauthenticated") || ev.reason.includes("close websocket")) {
+            const unauthenticated = ev.reason.includes("unauthenticated");
+            if (unauthenticated || ev.reason.includes("close websocket")) {
+                if (unauthenticated && options.type === "main" && this.isReadyBrowser()) {
+                    const {clearOfflineSession, leaveOfflineOnAuthLoss}: typeof import("../util/offlineRead") = require("../util/offlineRead");
+                    void clearOfflineSession().then(leaveOfflineOnAuthLoss);
+                }
                 if (this.browserReconnect) {
                     this.closeKernelFaultDialog();
                     const {clearBrowserOfflineNotice}: typeof import("../util/kernelFault") = require("../util/kernelFault");

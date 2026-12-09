@@ -42,7 +42,8 @@ import {openDataMigration} from "./dataMigration";
 import {openLink} from "../editor/openLink";
 import {getHostCapabilities} from "../util/hostCapabilities";
 import {openTemplateManager} from "../template/manager";
-import {isOfflineCacheSupported, openOfflineReader} from "../util/offlineCache";
+import {showOfflineCacheStatus} from "../util/offlineCache";
+import {isOfflineCacheSupported} from "../util/offlineRead";
 
 export const mainMenu = async (app: App, rect: DOMRect, openOnly = false, target?: Element) => {
     if (openOnly && !window.siyuan.menus.menu.element.classList.contains("fn__none") &&
@@ -390,10 +391,10 @@ export const mainMenu = async (app: App, rect: DOMRect, openOnly = false, target
                 if (isOfflineCacheSupported()) {
                     window.siyuan.menus.menu.append(new MenuItem({
                         id: "offlineReader",
-                        label: window.siyuan.languages.offlineReader,
+                        label: window.siyuan.languages.offlineCacheStatus,
                         icon: "iconCloud",
                         click: () => {
-                            openOfflineReader();
+                            void showOfflineCacheStatus();
                         }
                     }).element);
                 }

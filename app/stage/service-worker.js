@@ -1,9 +1,11 @@
 // REF https://github.com/MicrosoftEdge/Demos/blob/main/pwamp/sw.js
 
 const CACHE_NAME = `siyuan-${new URL(location.href).searchParams.get("v")}`;
-const SHELL_CACHE_NAME = "siyuan-offline-shell-v1";
-const OFFLINE_PAGE = "/stage/offline.html";
-const NAVIGATION_TIMEOUT = 5000;
+const SHELL_CACHE_NAME = "siyuan-offline-app-v1";
+const DATA_CACHE_NAME = "siyuan-offline-data-v1";
+const WORKSPACE_KEY = "/.siyuan-offline/workspace";
+const LEASE_KEY = "/.siyuan-offline/lease";
+const LEASE_HEADER = "X-SiYuan-Offline-Lease";
 const INITIAL_CACHED_RESOURCES = [
     "/favicon.ico",
     "/stage/icon-large.png",
@@ -12,6 +14,9 @@ const INITIAL_CACHED_RESOURCES = [
     "/stage/protyle/js/lute/lute.min.js",
     "/stage/protyle/js/protyle-html.js"
 ];
+const STATIC_PREFIXES = ["/stage/", "/appearance/boot/", "/appearance/fonts/", "/appearance/emojis/",
+    "/appearance/langs/", "/appearance/themes/", "/appearance/icons/"];
+const KERNEL_UNAVAILABLE = [502, 503, 504];
 
 const fetchWithTimeout = async (request, timeout) => {
     const controller = new AbortController();
@@ -27,7 +32,6 @@ self.addEventListener("install", event => {
     self.skipWaiting();
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
-        // 分别缓存启动资源，单个请求失败时保留其他资源，并记录失败地址。
         await Promise.all(INITIAL_CACHED_RESOURCES.map(async resource => {
             try {
                 await cache.add(resource);
@@ -35,104 +39,114 @@ self.addEventListener("install", event => {
                 console.warn("预缓存资源失败：", resource, error);
             }
         }));
-        try {
-            const shell = await caches.open(SHELL_CACHE_NAME);
-            await shell.add(OFFLINE_PAGE);
-        } catch (error) {
-            console.warn("预缓存离线阅读页失败：", OFFLINE_PAGE, error);
-        }
     })());
 });
 
 self.addEventListener("activate", event => {
     event.waitUntil((async () => {
         const names = await caches.keys();
-        await Promise.all(names.map(async name => {
-            if (name !== CACHE_NAME && name !== SHELL_CACHE_NAME) {
-                await caches.delete(name);
-            }
-        }));
+        await Promise.all(names.filter(name => name === "siyuan-offline-shell-v1" ||
+            (/^siyuan-\d/.test(name) && name !== CACHE_NAME)).map(name => caches.delete(name)));
         await clients.claim();
     })());
 });
 
+const notifyInvalidation = async () => {
+    const windows = await clients.matchAll({type: "window", includeUncontrolled: true});
+    windows.forEach(client => client.postMessage({type: "offlineWorkspaceInvalidated"}));
+};
+
+self.addEventListener("message", event => {
+    if (event.data?.type === "offlineWorkspaceInvalidated") event.waitUntil(notifyInvalidation());
+});
+
+const clearOfflineAccess = async () => {
+    const clear = async () => {
+        const cache = await caches.open(DATA_CACHE_NAME);
+        await cache.put(LEASE_KEY, new Response(crypto.randomUUID()));
+        await Promise.all([cache.delete(WORKSPACE_KEY), caches.delete(SHELL_CACHE_NAME)]);
+    };
+    if (self.navigator.locks) await self.navigator.locks.request("siyuan-offline-workspace", clear);
+    else await clear();
+    indexedDB.deleteDatabase("siyuan-offline");
+    await notifyInvalidation();
+};
+
+const respondWithOfflineApp = async (request, url) => {
+    try {
+        const response = await fetchWithTimeout(request, 5000);
+        if (!KERNEL_UNAVAILABLE.includes(response.status)) {
+            if ([401, 403].includes(response.status) ||
+                (response.redirected && new URL(response.url).pathname === "/check-auth")) {
+                await clearOfflineAccess().catch(() => {});
+            }
+            return response;
+        }
+    } catch {
+        // 内核不可达时使用已经准备完成的原版网页入口。
+    }
+    const root = url.pathname === "/";
+    const layout = /Android|iPhone|iPod|iPad|Mobile|HarmonyOS/i.test(request.headers.get("User-Agent") || "") ? "mobile" : "desktop";
+    const path = root ? `/stage/build/${layout}/` : url.pathname.replace(/index\.html$/, "");
+    const [cached, workspace, lease] = await Promise.all([
+        caches.match(new URL(path, url.origin).href, {cacheName: SHELL_CACHE_NAME}),
+        caches.match(WORKSPACE_KEY, {cacheName: DATA_CACHE_NAME}),
+        caches.match(LEASE_KEY, {cacheName: DATA_CACHE_NAME}),
+    ]);
+    if (!cached || !workspace || workspace.headers.get(LEASE_HEADER) !== (lease ? await lease.text() : "")) {
+        return new Response("Offline", {status: 503, headers: {"Content-Type": "text/plain; charset=utf-8"}});
+    }
+    if (root) return Response.redirect(new URL(path + url.search, url.origin).href);
+    const headers = new Headers(cached.headers);
+    headers.delete("Content-Length");
+    headers.delete("Content-Encoding");
+    headers.set("Cache-Control", "no-store");
+    return new Response((await cached.text()).replace(/<html(?=[\s>])/i, '<html data-offline-reading="true"'), {headers});
+};
+
 self.addEventListener("fetch", event => {
-    const url = new URL(event.request.url);
+    const request = event.request;
+    if (request.method !== "GET") return;
+    const url = new URL(request.url);
+    const local = url.origin === location.origin;
+    if (!local && url.origin !== "https://assets.b3logfile.com") return;
 
-    // Don't care about other-origin URLs.
-    if (url.origin !== location.origin &&
-        url.origin !== "https://assets.b3logfile.com"
-    ) {
+    if (request.mode === "navigate" || request.destination === "document") {
+        if (local && (url.pathname === "/" || /^\/stage\/build\/(desktop|mobile)\/(?:index\.html)?$/.test(url.pathname))) {
+            event.respondWith(respondWithOfflineApp(request, url));
+        } else if (local && url.pathname === "/stage/offline.html") {
+            event.respondWith(Response.redirect(new URL("/", url.origin).href));
+        } else if (local && url.pathname === "/check-auth") {
+            event.respondWith((async () => {
+                const response = await fetch(request);
+                if (response.ok || response.status === 401) await clearOfflineAccess().catch(() => {});
+                return response;
+            })());
+        }
         return;
     }
 
-    // Don't care about anything else than GET.
-    if (event.request.method !== "GET") {
+    if (local && (url.pathname === "/api/system/getBootAppearance" || url.pathname.startsWith("/boot-appearance-assets/"))) {
+        event.respondWith(fetch(request, {cache: "no-store"}));
         return;
     }
+    if (local && url.pathname !== "/favicon.ico" && !STATIC_PREFIXES.some(prefix => url.pathname.startsWith(prefix))) return;
 
-    // 顶层页面导航优先请求内核；网络不可用时回退到已缓存的离线阅读页。
-    if (event.request.destination === "document") {
-        event.respondWith((async () => {
-            if (url.origin === location.origin && url.pathname === OFFLINE_PAGE) {
-                const shell = await caches.open(SHELL_CACHE_NAME);
-                const cached = await shell.match(OFFLINE_PAGE);
-                if (cached) {
-                    return cached;
-                }
-            }
-            try {
-                return await fetchWithTimeout(event.request, NAVIGATION_TIMEOUT);
-            } catch {
-                const shell = await caches.open(SHELL_CACHE_NAME);
-                const cached = await shell.match(OFFLINE_PAGE);
-                if (cached) {
-                    return cached;
-                }
-                return new Response("Offline", {
-                    status: 503,
-                    headers: {"Content-Type": "text/plain; charset=utf-8"},
-                });
-            }
-        })());
-        return;
-    }
-
-    // 启动页外观的选择和资源由内核校验，始终请求当前版本，避免切换或更新后命中旧缓存。
-    if (url.origin === location.origin &&
-        (url.pathname === "/api/system/getBootAppearance" ||
-            url.pathname.startsWith("/boot-appearance-assets/"))) {
-        event.respondWith(fetch(event.request, {cache: "no-store"}));
-        return;
-    }
-
-    // Don't care about other requests.
-    if (!url.pathname.startsWith("/stage/") &&
-        !url.pathname.startsWith("/appearance/boot/") &&
-        !url.pathname.startsWith("/appearance/fonts/") &&
-        !url.pathname.startsWith("/appearance/emojis/") &&
-        !url.pathname.startsWith("/appearance/langs/") &&
-        !url.href.startsWith("https://assets.b3logfile.com/") &&
-        url.pathname !== "/favicon.ico"
-    ) {
-        return;
-    }
-
-    if (url.origin === location.origin && url.pathname.startsWith("/appearance/langs/")) {
-        event.respondWith(fetch(event.request, {cache: "no-store"}));
-        return;
-    }
-
-    // On fetch, go to the cache first, and then network.
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cachedResponse = await cache.match(event.request);
-        if (cachedResponse && cachedResponse.type !== "opaque") {
-            return cachedResponse;
-        } else {
-            const fetchResponse = await fetch(event.request);
-            cache.put(event.request, fetchResponse.clone());
-            return fetchResponse;
+        const cached = await cache.match(request);
+        const networkFirst = local && url.pathname.startsWith("/appearance/langs/");
+        if (cached && cached.type !== "opaque" && !networkFirst) return cached;
+        try {
+            const response = await fetch(request, networkFirst ? {cache: "no-store"} : undefined);
+            if (cached && networkFirst && KERNEL_UNAVAILABLE.includes(response.status)) return cached;
+            if (response.ok && !response.redirected && response.status !== 206) {
+                await cache.put(request, response.clone()).catch(() => {});
+            }
+            return response;
+        } catch (error) {
+            if (cached && cached.type !== "opaque") return cached;
+            throw error;
         }
     })());
 });

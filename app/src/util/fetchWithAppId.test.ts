@@ -34,8 +34,8 @@ const fixture = () => {
     const {fetchWithAppId} = load("src/util/fetchWithAppId.ts", {fetch, document, location}, {
         "../constants": {Constants: {SIYUAN_APPID: "window-id"}},
         "./fetchAppId": {withAPIAppId},
-        "../boot/startupRead": {fetchStartupRead: (input: RequestInfo | URL, init?: RequestInit) =>
-            fetchStartupRead(input, init, fetch)},
+        "../boot/startupRead": {fetchStartupRead},
+        "./offlineRead": {fetchOfflineAware: fetch},
     }) as typeof import("./fetchWithAppId");
     return {calls, response, fetchWithAppId};
 };

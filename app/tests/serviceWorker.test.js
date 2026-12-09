@@ -5,77 +5,80 @@ const {test} = require("node:test");
 const vm = require("node:vm");
 
 const source = readFileSync(path.join(__dirname, "../stage/service-worker.js"), "utf8");
-const CACHE_NAME = "siyuan-test";
-const SHELL_CACHE_NAME = "siyuan-offline-shell-v1";
-const OFFLINE_PAGE = "/stage/offline.html";
+const origin = "https://example.com";
+const versionCache = "siyuan-test";
+const appCache = "siyuan-offline-app-v1";
+const dataCache = "siyuan-offline-data-v1";
+const workspaceKey = "/.siyuan-offline/workspace";
+const leaseKey = "/.siyuan-offline/lease";
+const leaseHeader = "X-SiYuan-Offline-Lease";
 
-const loadWorker = (overrides = {}) => {
+const loadWorker = ({online = false, ready = true, lease = "lease", status = 200} = {}) => {
     const listeners = {};
     const cached = [];
-    const shellCached = [];
     const warnings = [];
     const deleted = [];
+    const messages = [];
+    const stored = new Map();
+    const key = (cache, resource) => cache + new URL(resource, origin).pathname;
+    if (ready) {
+        stored.set(key(dataCache, workspaceKey), Response.json({version: 1}, {headers: {[leaseHeader]: "lease"}}));
+        stored.set(key(dataCache, leaseKey), new Response(lease));
+        for (const layout of ["desktop", "mobile"]) {
+            stored.set(key(appCache, `/stage/build/${layout}/`), new Response(`<html><body>${layout}</body></html>`));
+        }
+    }
     let finishPending;
-    const pending = new Promise(resolve => {
-        finishPending = resolve;
-    });
-    const context = {
-        URL,
-        location: {href: "https://example.com/service-worker.js?v=test", origin: "https://example.com"},
-        self: {
-            skipWaiting() {},
-            addEventListener(type, listener) {
-                listeners[type] = listener;
-            }
+    const pending = new Promise(resolve => { finishPending = resolve; });
+    vm.runInNewContext(source, {
+        URL, Response, Headers, AbortController, setTimeout, clearTimeout,
+        location: {href: `${origin}/service-worker.js?v=test`, origin},
+        crypto: {randomUUID: () => "revoked"},
+        indexedDB: {deleteDatabase: () => {}},
+        fetch: async () => {
+            if (!online) throw new TypeError("Offline");
+            return new Response("Server", {status});
         },
-        clients: {claim: async () => {}},
+        self: {
+            navigator: {},
+            skipWaiting() {},
+            addEventListener(type, listener) { listeners[type] = listener; }
+        },
+        clients: {claim: async () => {}, matchAll: async () => [{postMessage: data => messages.push(data.type)}]},
         caches: {
             async open(name) {
-                if (name === SHELL_CACHE_NAME) {
-                    return {
-                        async add(resource) {
-                            shellCached.push(resource);
-                        },
-                        async match() {
-                            return new Response("offline-reader");
-                        }
-                    };
-                }
                 return {
                     async add(resource) {
-                        if (resource === "/favicon.ico") {
-                            throw new Error("HTTP 404");
-                        }
+                        if (resource === "/favicon.ico") throw new Error("HTTP 404");
                         await pending;
                         cached.push(resource);
                     },
-                    async match() {
-                        return undefined;
-                    },
-                    async put() {}
+                    async match(resource) { return stored.get(key(name, resource))?.clone(); },
+                    async put(resource, response) { stored.set(key(name, resource), response); },
+                    async delete(resource) { return stored.delete(key(name, resource)); },
                 };
             },
-            async keys() {
-                return [CACHE_NAME, SHELL_CACHE_NAME, "old-cache"];
-            },
+            async match(resource, {cacheName}) { return stored.get(key(cacheName, resource))?.clone(); },
+            async keys() { return [versionCache, appCache, dataCache, "siyuan-3.8.11", "siyuan-offline-shell-v1", "unrelated"]; },
             async delete(name) {
                 deleted.push(name);
+                Array.from(stored.keys()).filter(entry => entry.startsWith(name)).forEach(entry => stored.delete(entry));
                 return true;
             }
         },
-        Response,
-        AbortController,
-        setTimeout,
-        clearTimeout,
         console: {warn: (...args) => warnings.push(args)},
-        ...overrides
+    });
+    const navigate = (url, agent = "Chrome") => {
+        let response;
+        listeners.fetch({request: {method: "GET", destination: "document", url: origin + url,
+            headers: new Headers({"User-Agent": agent})}, respondWith: promise => { response = promise; }});
+        return response;
     };
-    vm.runInNewContext(source, context);
-    return {listeners, cached, shellCached, warnings, deleted, finishPending};
+    return {listeners, cached, warnings, deleted, messages, finishPending, navigate};
 };
 
 test("precache waits for every resource and preserves successes when one request fails", async () => {
-    const {listeners, cached, shellCached, warnings, finishPending} = loadWorker();
+    const {listeners, cached, warnings, finishPending} = loadWorker();
     let installation;
     listeners.install({waitUntil: promise => { installation = promise; }});
     let completed = false;
@@ -91,40 +94,42 @@ test("precache waits for every resource and preserves successes when one request
     const font = cached.find(resource => resource.endsWith(".woff2"));
     assert.ok(font);
     assert.ok(existsSync(path.join(__dirname, "..", font)));
-    assert.deepEqual(shellCached, [OFFLINE_PAGE]);
 });
 
-test("activate removes stale caches but keeps the offline shell", async () => {
+test("activation evicts old app resources and preserves the current offline workspace", async () => {
     const {listeners, deleted} = loadWorker();
     let activation;
     listeners.activate({waitUntil: promise => { activation = promise; }});
     await activation;
-    assert.deepEqual(deleted, ["old-cache"]);
+    assert.deepEqual(deleted, ["siyuan-3.8.11", "siyuan-offline-shell-v1"]);
 });
 
-test("document navigation falls back to the cached offline reader when the kernel is unreachable", async () => {
-    const {listeners, shellCached} = loadWorker({
-        fetch: async () => {
-            throw new Error("offline");
-        }
-    });
-    let responsePromise;
-    listeners.fetch({
-        request: {method: "GET", destination: "document", url: "https://example.com/"},
-        respondWith(promise) {
-            responsePromise = promise;
-        }
-    });
-    const response = await responsePromise;
-    assert.equal(await response.text(), "offline-reader");
-    assert.deepEqual(shellCached, []);
+test("offline root opens the matching original app and preserves URL parameters", async () => {
+    const {navigate} = loadWorker();
+    for (const [layout, agent] of [["desktop", "Chrome"], ["mobile", "Android Mobile"]]) {
+        const response = await navigate("/?id=doc", agent);
+        assert.equal(response.headers.get("Location"), `${origin}/stage/build/${layout}/?id=doc`);
+        const shell = await navigate(`/stage/build/${layout}/?id=doc`, agent);
+        assert.equal(shell.headers.get("Cache-Control"), "no-store");
+        assert.equal(await shell.text(), `<html data-offline-reading="true"><body>${layout}</body></html>`);
+    }
+    assert.equal((await navigate("/stage/offline.html")).headers.get("Location"), origin + "/");
+});
 
-    let cachedPromise;
-    listeners.fetch({
-        request: {method: "GET", destination: "document", url: `https://example.com${OFFLINE_PAGE}`},
-        respondWith(promise) {
-            cachedPromise = promise;
-        }
-    });
-    assert.equal(await (await cachedPromise).text(), "offline-reader");
+test("offline fallback requires an app shell and an active snapshot", async () => {
+    for (const worker of [loadWorker({ready: false}), loadWorker({lease: "revoked"})]) {
+        assert.equal((await worker.navigate("/stage/build/mobile/")).status, 503);
+    }
+    const proxyUnavailable = loadWorker({online: true, status: 502});
+    assert.match(await (await proxyUnavailable.navigate("/stage/build/mobile/")).text(), /data-offline-reading/);
+});
+
+test("auth denial clears offline access while successful navigation uses the network", async () => {
+    const online = loadWorker({online: true});
+    assert.equal(await (await online.navigate("/stage/build/desktop/")).text(), "Server");
+    assert.deepEqual(online.deleted, []);
+    const denied = loadWorker({online: true, status: 401});
+    assert.equal((await denied.navigate("/stage/build/desktop/")).status, 401);
+    assert.deepEqual(denied.deleted, [appCache]);
+    assert.deepEqual(denied.messages, ["offlineWorkspaceInvalidated"]);
 });
