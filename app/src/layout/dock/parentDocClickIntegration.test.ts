@@ -71,7 +71,7 @@ const harness = (mobile: boolean, mode: 1 | 2 = 2, expanded = false) => {
         getDocTreeItem: () => item,
         options: {app: {}}, Constants: {SIYUAN_APPID: "app"},
         isNotCtrl: () => true, isPhablet: () => false, setPanelFocus() {},
-        openFileById: () => calls.push("open"), openMobileFileById: () => calls.push("open"),
+        openFileById: () => calls.push("open"), openTreeFile: () => calls.push("open"),
     });
     return {calls, config, attributes, item, row, expansion,
         click: () => click.call(panel, ...(mobile ? [row, "box"] : [event])),

@@ -55,6 +55,7 @@ const setup = (mobile = false, readonly = false, controller?: Partial<DocTreeCon
                     getNotebookName: (id: string) => id,
                     getDisplayName: (name: string) => name.replace(/\.sy$/, "")},
                 "../util/pinnedDocs": {pinnedDocIDs: new Set()},
+                "../util/offlineCache": {isOfflineCacheSupported: () => false},
                 "../util/fetch": {fetchPost: (url: string, data: unknown, callback?: (response: unknown) => void) => {
                     requests.push({url, data}); callback?.({code: 0, data: {ial: {}}});
                 }},

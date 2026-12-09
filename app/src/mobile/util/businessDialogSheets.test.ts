@@ -7,7 +7,7 @@ const entries: Record<string, number> = {
     "menus/importData.ts": 2,
     "boot/openChangelog.ts": 1,
     "menus/bookmark.ts": 2,
-    "menus/navigation.ts": 1,
+    "menus/navigation.ts": 2,
     "editor/rename.ts": 2,
     "editor/deleteFile.ts": 5,
     "menus/commonMenuItem.ts": 6,
