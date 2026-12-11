@@ -193,8 +193,12 @@ func CheckReadonly(c *gin.Context) {
 		c.Abort()
 		return
 	}
-	// 导入提交期间暂停其他写接口，避免已确认的磁盘快照被并发请求修改。
-	if c.Request.URL.Path != "/api/import/commitDataImport" && c.Request.URL.Path != "/api/import/prepareDataImport" {
+	switch c.Request.URL.Path {
+	case apicontract.CommitDataImport.Definition().Path, apicontract.PrepareDataImport.Definition().Path,
+		apicontract.PrepareDataRestore.Definition().Path:
+		// 导入预检的事务恢复和导入提交由模型层取得独占写准入。
+	default:
+		// 导入提交期间暂停其他写接口，避免已确认的磁盘快照被并发请求修改。
 		if !dataImportAccess.TryRLock() {
 			if IsSyncCheckoutApplying() {
 				result := util.NewResult()

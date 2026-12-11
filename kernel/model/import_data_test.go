@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"github.com/siyuan-note/siyuan/kernel/apicontract"
 	"github.com/siyuan-note/siyuan/kernel/conf"
 	"github.com/siyuan-note/siyuan/kernel/filesys"
 	"github.com/siyuan-note/siyuan/kernel/util"
@@ -468,6 +469,30 @@ func TestDataImportBlocksOtherWriteRequestsDuringCommit(t *testing.T) {
 	}
 	if len(called) != 1 {
 		t.Fatal("write handler was not invoked exactly once")
+	}
+}
+
+func TestDataRestorePreparationCanAcquireExclusiveWriteAccess(t *testing.T) {
+	previousReadonly := util.ReadOnly
+	util.ReadOnly = false
+	t.Cleanup(func() { util.ReadOnly = previousReadonly })
+	engine := gin.New()
+	engine.Use(func(c *gin.Context) { c.Set(RoleContextKey, RoleAdministrator) })
+	path := apicontract.PrepareDataRestore.Definition().Path
+	engine.POST(path, CheckReadonly, func(c *gin.Context) {
+		if !dataImportAccess.TryLock() {
+			t.Error("restore preparation cannot acquire its write lock through the request middleware")
+			c.Status(http.StatusConflict)
+			return
+		}
+		dataImportAccess.Unlock()
+		c.Status(http.StatusNoContent)
+	})
+
+	response := httptest.NewRecorder()
+	engine.ServeHTTP(response, httptest.NewRequest(http.MethodPost, path, nil))
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("expected restore request to reach the handler, got %d", response.Code)
 	}
 }
 
