@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Pulihkan Semua dari Server",
+	"remoteRestoreTip": "Mengunduh snapshot lengkap dari server SiYuan lain dan menggantikan data perangkat ini dengannya; buku catatan lokal yang tidak ada di server dihapus, dan buku catatan terenkripsi yang tidak dapat diverifikasi tetap disimpan",
+	"remoteRestoreServer": "Alamat server",
+	"remoteRestoreToken": "Token API (opsional)",
+	"remoteRestoreStart": "Mulai pemulihan",
+	"remoteRestorePreparing": "Menyiapkan snapshot...",
+	"remoteRestoreDownloading": "Mengunduh snapshot",
+	"remoteRestoreConfirm": "Tindakan ini menggantikan buku catatan perangkat ini dengan snapshot server. Periksa buku catatan yang berkonflik sebelum melanjutkan",
+	"remoteRestoreDone": "Pemulihan selesai",
+	"remoteRestoreKept": "Buku catatan yang disimpan lokal",
 	"offlineCacheStatus": "Status cache luring",
 	"offlineReadingTitle": "Membaca secara luring",
 	"offlineReaderBack": "Kembali ke aplikasi",
@@ -3831,6 +3841,9 @@
 		"474": "Buku catatan terenkripsi tidak dapat dinonaktifkan di ruang kerja yang terhubung ke sinkronisasi, meski sinkronisasi dijeda",
 		"475": "Gagal membagikan lampiran",
 		"476": "Disimpan ke galeri",
-		"477": "Tidak dapat menyimpan ke galeri"
+		"477": "Tidak dapat menyimpan ke galeri",
+		"478": "Alamat server tidak valid; masukkan alamat yang dimulai dengan http:// atau https://",
+		"479": "Gagal terhubung ke server atau mengunduh snapshot; periksa alamat server dan jaringan",
+		"480": "Autentikasi server gagal; periksa token API"
 	}
 }

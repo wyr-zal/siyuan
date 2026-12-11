@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Vollständig vom Server wiederherstellen",
+	"remoteRestoreTip": "Lädt einen vollständigen Snapshot von einem anderen SiYuan-Server und ersetzt damit die Daten dieses Geräts; lokale Notizbücher, die auf dem Server fehlen, werden gelöscht, verschlüsselte Notizbücher ohne gültige Prüfung bleiben erhalten",
+	"remoteRestoreServer": "Serveradresse",
+	"remoteRestoreToken": "API-Token (optional)",
+	"remoteRestoreStart": "Wiederherstellung starten",
+	"remoteRestorePreparing": "Snapshot wird vorbereitet...",
+	"remoteRestoreDownloading": "Snapshot wird heruntergeladen",
+	"remoteRestoreConfirm": "Dieser Vorgang ersetzt die Notizbücher dieses Geräts durch den Server-Snapshot. Prüfe die Konflikte vor dem Fortfahren",
+	"remoteRestoreDone": "Wiederherstellung abgeschlossen",
+	"remoteRestoreKept": "Lokal behaltene Notizbücher",
 	"offlineCacheStatus": "Status des Offline-Caches",
 	"offlineReadingTitle": "Offline lesen",
 	"offlineReaderBack": "Zurück zur App",
@@ -3831,6 +3841,9 @@
 		"474": "Verschlüsselte Notizbücher können in einem mit der Synchronisierung verknüpften Arbeitsbereich auch bei pausierter Synchronisierung nicht deaktiviert werden",
 		"475": "Anhang konnte nicht geteilt werden",
 		"476": "In der Galerie gespeichert",
-		"477": "Speichern in der Galerie fehlgeschlagen"
+		"477": "Speichern in der Galerie fehlgeschlagen",
+		"478": "Ungültige Serveradresse, gib eine Adresse mit http:// oder https:// ein",
+		"479": "Verbindung zum Server oder Download des Snapshots fehlgeschlagen, prüfe Serveradresse und Netzwerk",
+		"480": "Serverauthentifizierung fehlgeschlagen, prüfe das API-Token"
 	}
 }

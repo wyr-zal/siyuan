@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "從伺服器全量還原",
+	"remoteRestoreTip": "從另一套思源服務下載完整快照並取代本機資料；伺服器上沒有的本機筆記本會被刪除，無法驗證的加密筆記本會保留",
+	"remoteRestoreServer": "伺服器位址",
+	"remoteRestoreToken": "API Token（選填）",
+	"remoteRestoreStart": "開始還原",
+	"remoteRestorePreparing": "正在準備快照...",
+	"remoteRestoreDownloading": "正在下載快照",
+	"remoteRestoreConfirm": "此操作會用伺服器快照取代本機筆記本。繼續前請確認衝突的筆記本",
+	"remoteRestoreDone": "還原完成",
+	"remoteRestoreKept": "本機保留的筆記本",
 	"offlineCacheStatus": "離線快取狀態",
 	"offlineReadingTitle": "離線唯讀",
 	"offlineReaderBack": "返回應用",
@@ -3831,6 +3841,9 @@
 		"474": "已關聯資料同步的工作空間不能停用加密筆記本功能，即使同步已暫停",
 		"475": "分享附件失敗",
 		"476": "已儲存到相簿",
-		"477": "儲存到相簿失敗"
+		"477": "儲存到相簿失敗",
+		"478": "伺服器位址無效，請輸入以 http:// 或 https:// 開頭的位址",
+		"479": "連線伺服器或下載快照失敗，請檢查伺服器位址和網路",
+		"480": "伺服器驗證失敗，請檢查 API Token"
 	}
 }

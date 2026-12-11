@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Restaurar tudo do servidor",
+	"remoteRestoreTip": "Baixa um instantâneo completo de outro servidor SiYuan e substitui os dados deste dispositivo por ele; cadernos locais ausentes no servidor são excluídos e cadernos criptografados que não puderem ser verificados são mantidos",
+	"remoteRestoreServer": "Endereço do servidor",
+	"remoteRestoreToken": "Token de API (opcional)",
+	"remoteRestoreStart": "Iniciar restauração",
+	"remoteRestorePreparing": "Preparando o instantâneo...",
+	"remoteRestoreDownloading": "Baixando o instantâneo",
+	"remoteRestoreConfirm": "Esta operação substitui os cadernos deste dispositivo pelo instantâneo do servidor. Revise os cadernos em conflito antes de continuar",
+	"remoteRestoreDone": "Restauração concluída",
+	"remoteRestoreKept": "Cadernos mantidos localmente",
 	"offlineCacheStatus": "Status do cache offline",
 	"offlineReadingTitle": "Leitura sem conexão",
 	"offlineReaderBack": "Voltar ao aplicativo",
@@ -3831,6 +3841,9 @@
 		"474": "Não é possível desativar os cadernos criptografados em um espaço de trabalho vinculado à sincronização, mesmo quando ela está pausada",
 		"475": "Não foi possível compartilhar o anexo",
 		"476": "Salvo na galeria",
-		"477": "Não foi possível salvar na galeria"
+		"477": "Não foi possível salvar na galeria",
+		"478": "Endereço do servidor inválido; informe um endereço que comece com http:// ou https://",
+		"479": "Não foi possível conectar ao servidor nem baixar o instantâneo; verifique o endereço e a rede",
+		"480": "Falha na autenticação com o servidor; verifique o token de API"
 	}
 }

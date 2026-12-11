@@ -16,6 +16,7 @@ import {afterExport} from "../protyle/export/util";
 /// #endif
 import {getHostCapabilities} from "../util/hostCapabilities";
 import {importDataFile} from "./importData";
+import {openRemoteRestore} from "./remoteRestore";
 import {isMobile} from "../util/functions";
 
 interface IDataMigrationOptions {
@@ -120,6 +121,13 @@ export const openDataMigration = (options: IDataMigrationOptions = {}) => {
             <span class="data-migration__actions">
                 ${getImportButton("data", "application/zip")}
                 ${getExportButton("export-data", mode)}
+            </span>
+        </div>` : ""}
+        ${getHostCapabilities().importExport ? `<div class="b3-list-item fn__flex-wrap data-migration__item">
+            <svg class="b3-list-item__graphic"><use xlink:href="#iconCloud"></use></svg>
+            <span class="b3-list-item__text">${window.siyuan.languages.remoteRestore}</span>
+            <span class="data-migration__actions">
+                <button class="b3-button b3-button--outline" data-action="remote-restore"><svg><use xlink:href="#iconDownload"></use></svg>${window.siyuan.languages.remoteRestoreStart}</button>
             </span>
         </div>` : ""}
     </div>
@@ -315,6 +323,9 @@ export const openDataMigration = (options: IDataMigrationOptions = {}) => {
         };
         if (action === "export-data") {
             void exportData();
+        } else if (action === "remote-restore") {
+            dialog.destroy();
+            openRemoteRestore();
         } else if (action && exports[action]) {
             fetchPost(exports[action], {}, (response) => void saveExportFile(response.data.zip));
         } else if (action === "import-key") {

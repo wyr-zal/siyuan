@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Tout restaurer depuis le serveur",
+	"remoteRestoreTip": "Télécharge un instantané complet depuis un autre serveur SiYuan et remplace les données de cet appareil ; les cahiers locaux absents du serveur sont supprimés, les cahiers chiffrés non vérifiables sont conservés",
+	"remoteRestoreServer": "Adresse du serveur",
+	"remoteRestoreToken": "Jeton d'API (facultatif)",
+	"remoteRestoreStart": "Lancer la restauration",
+	"remoteRestorePreparing": "Préparation de l'instantané...",
+	"remoteRestoreDownloading": "Téléchargement de l'instantané",
+	"remoteRestoreConfirm": "Cette opération remplace les cahiers de cet appareil par l'instantané du serveur. Vérifiez les cahiers en conflit avant de continuer",
+	"remoteRestoreDone": "Restauration terminée",
+	"remoteRestoreKept": "Cahiers conservés localement",
 	"offlineCacheStatus": "État du cache hors ligne",
 	"offlineReadingTitle": "Lecture hors ligne",
 	"offlineReaderBack": "Retour à l'application",
@@ -3831,6 +3841,9 @@
 		"474": "Les carnets chiffrés ne peuvent pas être désactivés dans un espace de travail lié à la synchronisation, même si celle-ci est en pause",
 		"475": "Impossible de partager la pièce jointe",
 		"476": "Enregistré dans la galerie",
-		"477": "Impossible d’enregistrer dans la galerie"
+		"477": "Impossible d’enregistrer dans la galerie",
+		"478": "Adresse de serveur invalide ; saisissez une adresse commençant par http:// ou https://",
+		"479": "Impossible de joindre le serveur ou de télécharger l'instantané ; vérifiez l'adresse et le réseau",
+		"480": "Échec de l'authentification auprès du serveur ; vérifiez le jeton d'API"
 	}
 }

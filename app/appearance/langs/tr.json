@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Sunucudan tümünü geri yükle",
+	"remoteRestoreTip": "Başka bir SiYuan sunucusundan tam anlık görüntü indirir ve bu cihazın verilerini onunla değiştirir; sunucuda bulunmayan yerel not defterleri silinir, doğrulanamayan şifreli not defterleri korunur",
+	"remoteRestoreServer": "Sunucu adresi",
+	"remoteRestoreToken": "API belirteci (isteğe bağlı)",
+	"remoteRestoreStart": "Geri yüklemeyi başlat",
+	"remoteRestorePreparing": "Anlık görüntü hazırlanıyor...",
+	"remoteRestoreDownloading": "Anlık görüntü indiriliyor",
+	"remoteRestoreConfirm": "Bu işlem bu cihazın not defterlerini sunucu anlık görüntüsüyle değiştirir. Devam etmeden önce çakışan not defterlerini inceleyin",
+	"remoteRestoreDone": "Geri yükleme tamamlandı",
+	"remoteRestoreKept": "Yerelde korunan not defterleri",
 	"offlineCacheStatus": "Çevrimdışı önbellek durumu",
 	"offlineReadingTitle": "Çevrimdışı okuma",
 	"offlineReaderBack": "Uygulamaya dön",
@@ -3831,6 +3841,9 @@
 		"474": "Eşitlemeye bağlı bir çalışma alanında, eşitleme duraklatılmış olsa bile şifreli not defterleri devre dışı bırakılamaz",
 		"475": "Ek paylaşılamadı",
 		"476": "Galeriye kaydedildi",
-		"477": "Galeriye kaydedilemedi"
+		"477": "Galeriye kaydedilemedi",
+		"478": "Sunucu adresi geçersiz; http:// veya https:// ile başlayan bir adres girin",
+		"479": "Sunucuya bağlanılamadı veya anlık görüntü indirilemedi; adresi ve ağı kontrol edin",
+		"480": "Sunucu kimlik doğrulaması başarısız; API belirtecini kontrol edin"
 	}
 }

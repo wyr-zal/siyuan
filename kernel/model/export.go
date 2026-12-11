@@ -761,7 +761,7 @@ func ExportData() (zipPath string, err error) {
 
 	name := util.FilterFileName(util.WorkspaceName) + "-" + util.CurrentTimeSecondsStr()
 	exportFolder := filepath.Join(util.TempDir, "export", name)
-	zipPath, err = exportData(exportFolder)
+	zipPath, _, _, _, err = exportData(exportFolder, false)
 	if err != nil {
 		return
 	}
@@ -769,7 +769,22 @@ func ExportData() (zipPath string, err error) {
 	return
 }
 
-func exportData(exportFolder string) (zipPath string, err error) {
+// ExportDataSnapshot 生成带文件清单的整库包，清单与包内数据来自同一次复制。
+func ExportDataSnapshot() (zipPath string, files int, size int64, sha256 string, err error) {
+	util.PushEndlessProgress(Conf.Language(65))
+	defer util.ClearPushProgress(100)
+
+	name := util.FilterFileName(util.WorkspaceName) + "-" + util.CurrentTimeSecondsStr()
+	exportFolder := filepath.Join(util.TempDir, "export", name)
+	zipPath, files, size, sha256, err = exportData(exportFolder, true)
+	if err != nil {
+		return
+	}
+	zipPath = "/export/" + url.PathEscape(filepath.Base(zipPath))
+	return
+}
+
+func exportData(exportFolder string, snapshot bool) (zipPath string, files int, size int64, sha256 string, err error) {
 	FlushTxQueue()
 	if err = recoverSortConfAppends(); err != nil {
 		return
@@ -793,6 +808,24 @@ func exportData(exportFolder string) (zipPath string, err error) {
 		return
 	}
 
+	if snapshot {
+		manifestFiles, manifestErr := archiveDirectoryFiles(exportFolder)
+		if manifestErr != nil {
+			err = manifestErr
+			return
+		}
+		manifest := dataRestoreManifest{Version: 1, Created: time.Now().Unix(), Files: manifestFiles}
+		manifestData, marshalErr := json.Marshal(manifest)
+		if marshalErr != nil {
+			err = marshalErr
+			return
+		}
+		if err = os.WriteFile(filepath.Join(exportFolder, dataRestoreManifestName), manifestData, 0600); err != nil {
+			return
+		}
+		files = len(manifestFiles)
+	}
+
 	zipPath = exportFolder + ".zip"
 	zip, err := gulu.Zip.Create(zipPath)
 	if err != nil {
@@ -811,6 +844,25 @@ func exportData(exportFolder string) (zipPath string, err error) {
 
 	if err = zip.Close(); err != nil {
 		logging.LogErrorf("close export data zip failed: %s", err)
+	}
+	if snapshot {
+		var info os.FileInfo
+		if info, err = os.Stat(zipPath); err != nil {
+			return
+		}
+		size = info.Size()
+		file, openErr := os.Open(zipPath)
+		if openErr != nil {
+			err = openErr
+			return
+		}
+		fingerprint, fingerprintErr := archiveFingerprint(file)
+		file.Close()
+		if fingerprintErr != nil {
+			err = fingerprintErr
+			return
+		}
+		sha256 = fingerprint.SHA256
 	}
 
 	os.RemoveAll(exportFolder)

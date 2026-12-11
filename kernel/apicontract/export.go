@@ -181,6 +181,12 @@ type ExportPathData struct {
 type ExportZipData struct {
 	Zip string `json:"zip"`
 }
+type ExportSnapshotData struct {
+	Zip    string `json:"zip"`
+	Files  int    `json:"files"`
+	Size   int64  `json:"size"`
+	SHA256 string `json:"sha256"`
+}
 type ExportNamedZipData struct {
 	Name string `json:"name"`
 	Zip  string `json:"zip"`

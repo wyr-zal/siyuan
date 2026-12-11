@@ -177,6 +177,14 @@ var exportData = contractHandler(apicontract.ExportData, func(c *gin.Context, re
 	return apicontract.Success(apicontract.ExportZipData{Zip: zipPath})
 })
 
+var exportDataSnapshot = contractHandler(apicontract.ExportDataSnapshot, func(c *gin.Context, request apicontract.EmptyRequest) apicontract.Response[apicontract.ExportSnapshotData] {
+	zipPath, files, size, sha256, err := model.ExportDataSnapshot()
+	if err != nil {
+		return apicontract.FailureWithTimeout[apicontract.ExportSnapshotData](1, err.Error(), 7000)
+	}
+	return apicontract.Success(apicontract.ExportSnapshotData{Zip: zipPath, Files: files, Size: size, SHA256: sha256})
+})
+
 var exportResources = contractHandler(apicontract.ExportResources, func(c *gin.Context, request apicontract.ExportResourcesRequest) apicontract.Response[apicontract.ExportPathData] {
 	var name string
 	if request.Name != nil {

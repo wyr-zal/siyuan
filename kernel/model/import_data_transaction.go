@@ -26,6 +26,8 @@ type dataImportFile struct {
 	Exists bool                `json:"exists"`
 	Before notebookArchiveFile `json:"before"`
 	After  notebookArchiveFile `json:"after"`
+	// Remove 表示镜像恢复需要删除本地独有文件，After 为空。
+	Remove bool `json:"remove,omitempty"`
 }
 
 type dataImportOperation struct {
@@ -90,8 +92,12 @@ func dataImportTarget(name string) (string, error) {
 	return target, nil
 }
 
-// applyDataImport 先备份全部待覆盖文件，再登记提交日志；任何写入失败都补偿已安装的路径。
-func applyDataImport(directory, install string, write func(string, string) error) error {
+// applyDataImport 先备份全部待覆盖和待删除文件，再登记提交日志；任何写入失败都补偿已安装的路径。
+func applyDataImport(directory, install string, write func(string, string) error, removePaths ...[]string) error {
+	var removals []string
+	if len(removePaths) != 0 {
+		removals = removePaths[0]
+	}
 	if err := checkDocumentAddressingCopy(install, ""); err != nil {
 		return err
 	}
@@ -137,6 +143,30 @@ func applyDataImport(directory, install string, write func(string, string) error
 		}
 		operation.Files = append(operation.Files, entry)
 	}
+	for _, name := range removals {
+		if _, staged := files[name]; staged {
+			continue
+		}
+		target, targetErr := dataImportTarget(name)
+		if targetErr != nil {
+			return targetErr
+		}
+		before, readErr := dataImportFingerprint(target)
+		if os.IsNotExist(readErr) {
+			continue
+		}
+		if readErr != nil {
+			return readErr
+		}
+		backup := filepath.Join(directory, "rollback", filepath.FromSlash(name))
+		if err = copyDataImportFile(target, backup); err != nil {
+			return err
+		}
+		if actual, backupErr := dataImportFingerprint(backup); backupErr != nil || actual != before {
+			return errors.New(Conf.Language(422))
+		}
+		operation.Files = append(operation.Files, dataImportFile{Path: name, Exists: true, Before: before, Remove: true})
+	}
 	for directory := range dirs {
 		operation.Dirs = append(operation.Dirs, directory)
 	}
@@ -154,7 +184,11 @@ func applyDataImport(directory, install string, write func(string, string) error
 			}
 		}
 		if targetErr == nil {
-			targetErr = write(filepath.Join(install, filepath.FromSlash(entry.Path)), target)
+			if entry.Remove {
+				targetErr = os.Remove(target)
+			} else {
+				targetErr = write(filepath.Join(install, filepath.FromSlash(entry.Path)), target)
+			}
 		}
 		if targetErr != nil {
 			return abortDataImport(directory, operation, targetErr)
@@ -253,7 +287,8 @@ func recoverDataImports() (err error) {
 		}
 		seen := map[string]bool{}
 		for _, file := range operation.Files {
-			if !archiveRelativePath(file.Path) || seen[strings.ToLower(file.Path)] || len(file.After.SHA256) != 64 ||
+			validAfter := len(file.After.SHA256) == 64 || file.Remove && file.After.SHA256 == ""
+			if !archiveRelativePath(file.Path) || seen[strings.ToLower(file.Path)] || !validAfter ||
 				file.Exists && len(file.Before.SHA256) != 64 {
 				return errors.New(Conf.Language(424))
 			}

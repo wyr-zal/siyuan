@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Ripristina tutto dal server",
+	"remoteRestoreTip": "Scarica uno snapshot completo da un altro server SiYuan e sostituisce con esso i dati di questo dispositivo; i quaderni locali assenti sul server vengono eliminati e i quaderni cifrati non verificabili vengono conservati",
+	"remoteRestoreServer": "Indirizzo del server",
+	"remoteRestoreToken": "Token API (facoltativo)",
+	"remoteRestoreStart": "Avvia ripristino",
+	"remoteRestorePreparing": "Preparazione dello snapshot...",
+	"remoteRestoreDownloading": "Download dello snapshot",
+	"remoteRestoreConfirm": "Questa operazione sostituisce i quaderni di questo dispositivo con lo snapshot del server. Controlla i quaderni in conflitto prima di continuare",
+	"remoteRestoreDone": "Ripristino completato",
+	"remoteRestoreKept": "Quaderni conservati localmente",
 	"offlineCacheStatus": "Stato della cache offline",
 	"offlineReadingTitle": "Lettura offline",
 	"offlineReaderBack": "Torna all'app",
@@ -3831,6 +3841,9 @@
 		"474": "Non è possibile disattivare i taccuini crittografati in uno spazio di lavoro collegato alla sincronizzazione, anche se è in pausa",
 		"475": "Impossibile condividere l’allegato",
 		"476": "Salvato nella galleria",
-		"477": "Impossibile salvare nella galleria"
+		"477": "Impossibile salvare nella galleria",
+		"478": "Indirizzo del server non valido; inserisci un indirizzo che inizi con http:// o https://",
+		"479": "Impossibile connettersi al server o scaricare lo snapshot; controlla l'indirizzo e la rete",
+		"480": "Autenticazione al server non riuscita; controlla il token API"
 	}
 }

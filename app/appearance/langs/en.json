@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Restore All from Server",
+	"remoteRestoreTip": "Downloads a full snapshot from another SiYuan server and replaces this device's data with it; local notebooks missing on the server are deleted, and encrypted notebooks that cannot be verified are kept",
+	"remoteRestoreServer": "Server address",
+	"remoteRestoreToken": "API token (optional)",
+	"remoteRestoreStart": "Start restore",
+	"remoteRestorePreparing": "Preparing snapshot...",
+	"remoteRestoreDownloading": "Downloading snapshot",
+	"remoteRestoreConfirm": "This replaces this device's notebooks with the server snapshot. Review the conflicting notebooks before continuing",
+	"remoteRestoreDone": "Restore completed",
+	"remoteRestoreKept": "Notebooks kept locally",
 	"offlineCacheStatus": "Offline Cache Status",
 	"offlineReadingTitle": "Reading offline",
 	"offlineReaderBack": "Back to app",
@@ -3831,6 +3841,9 @@
 		"474": "Encrypted notebooks cannot be disabled in a workspace linked to sync, even while sync is paused",
 		"475": "Failed to share the attachment",
 		"476": "Saved to gallery",
-		"477": "Could not save to gallery"
+		"477": "Could not save to gallery",
+		"478": "Invalid server address; enter an address starting with http:// or https://",
+		"479": "Failed to connect to the server or download the snapshot; check the server address and network",
+		"480": "Server authentication failed; check the API token"
 	}
 }

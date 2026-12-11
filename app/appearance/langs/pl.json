@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Przywróć wszystko z serwera",
+	"remoteRestoreTip": "Pobiera pełną migawkę z innego serwera SiYuan i zastępuje nią dane tego urządzenia; lokalne notesy nieobecne na serwerze są usuwane, a notesy szyfrowane, których nie można zweryfikować, pozostają zachowane",
+	"remoteRestoreServer": "Adres serwera",
+	"remoteRestoreToken": "Token API (opcjonalnie)",
+	"remoteRestoreStart": "Rozpocznij przywracanie",
+	"remoteRestorePreparing": "Przygotowywanie migawki...",
+	"remoteRestoreDownloading": "Pobieranie migawki",
+	"remoteRestoreConfirm": "Ta operacja zastąpi notesy tego urządzenia migawką z serwera. Przed kontynuowaniem sprawdź notesy powodujące konflikt",
+	"remoteRestoreDone": "Przywracanie zakończone",
+	"remoteRestoreKept": "Notesy zachowane lokalnie",
 	"offlineCacheStatus": "Stan pamięci podręcznej offline",
 	"offlineReadingTitle": "Czytanie bez połączenia",
 	"offlineReaderBack": "Wróć do aplikacji",
@@ -3831,6 +3841,9 @@
 		"474": "Nie można wyłączyć szyfrowanych notatników w obszarze roboczym powiązanym z synchronizacją, nawet gdy jest ona wstrzymana",
 		"475": "Nie udało się udostępnić załącznika",
 		"476": "Zapisano w galerii",
-		"477": "Nie udało się zapisać w galerii"
+		"477": "Nie udało się zapisać w galerii",
+		"478": "Nieprawidłowy adres serwera; podaj adres rozpoczynający się od http:// lub https://",
+		"479": "Nie udało się połączyć z serwerem ani pobrać migawki; sprawdź adres i sieć",
+		"480": "Uwierzytelnianie na serwerze nie powiodło się; sprawdź token API"
 	}
 }

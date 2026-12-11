@@ -50,6 +50,8 @@ type dataImportStage struct {
 	Created int64                          `json:"created"`
 	Plan    DataImportPlan                 `json:"plan"`
 	Files   map[string]notebookArchiveFile `json:"files"`
+	// Restore 表示来源是带清单的恢复快照，只有这类预检允许镜像删除本地独有文件。
+	Restore bool `json:"restore,omitempty"`
 }
 
 func dataImportBase() string { return filepath.Join(util.ConfDir, "data-imports") }
@@ -67,6 +69,11 @@ func dataImportDirectory(id string) (string, error) {
 
 // PrepareDataImport 先在独占访问下恢复未完成批次，再保存上传原件和预检结果，不安装上传内容。
 func PrepareDataImport(zipPath string) (plan DataImportPlan, err error) {
+	return prepareDataImport(zipPath, false)
+}
+
+// prepareDataImport 的 restore 仅允许带完整清单的恢复快照进入镜像提交，普通 Data.zip 不能启用删除。
+func prepareDataImport(zipPath string, restore bool) (plan DataImportPlan, err error) {
 	if err = recoverDataImportsForPrepare(); err != nil {
 		return
 	}
@@ -97,11 +104,18 @@ func PrepareDataImport(zipPath string) (plan DataImportPlan, err error) {
 		return
 	}
 	plan = planDataImport(plan.ID, identities)
-	files, err := archiveDirectoryFiles(incoming)
+	files, err := dataImportIncomingFiles(incoming)
 	if err != nil {
 		return
 	}
-	stage := dataImportStage{Version: 1, Created: time.Now().Unix(), Plan: plan, Files: files}
+	restoreVerified, err := verifyDataRestoreManifest(incoming, files)
+	if err != nil {
+		return
+	}
+	if restore && !restoreVerified {
+		return plan, errors.New(Conf.Language(422))
+	}
+	stage := dataImportStage{Version: 1, Created: time.Now().Unix(), Plan: plan, Files: files, Restore: restore && restoreVerified}
 	err = writeDataImportJSON(filepath.Join(directory, "stage.json"), stage)
 	return
 }
@@ -332,7 +346,7 @@ func CommitDataImport(id, mode, password string) (skipped []string, err error) {
 	defer unlockSync()
 	notebookCryptoMu.Lock()
 	defer notebookCryptoMu.Unlock()
-	if mode != "skip" && mode != "overwrite" {
+	if mode != "skip" && mode != "overwrite" && mode != "mirror" {
 		return nil, errors.New(Conf.Language(422))
 	}
 	if err = recoverDataImports(); err != nil {
@@ -349,9 +363,17 @@ func CommitDataImport(id, mode, password string) (skipped []string, err error) {
 		return
 	}
 	incoming := filepath.Join(directory, "incoming")
-	files, err := archiveDirectoryFiles(incoming)
+	files, err := dataImportIncomingFiles(incoming)
 	if err != nil || !reflect.DeepEqual(files, stage.Files) {
 		return nil, errors.New(Conf.Language(422))
+	}
+	if mode == "mirror" {
+		if !stage.Restore {
+			return nil, errors.New(Conf.Language(422))
+		}
+		if _, err = verifyDataRestoreManifest(incoming, files); err != nil {
+			return nil, err
+		}
 	}
 	identities, err := inspectDataImportNotebooks(incoming)
 	if err != nil {
@@ -363,6 +385,19 @@ func CommitDataImport(id, mode, password string) (skipped []string, err error) {
 	skipped = []string{}
 	if mode == "skip" {
 		skipped = append(skipped, stage.Plan.Conflicts...)
+	}
+	var removals []string
+	if mode == "mirror" {
+		// 镜像恢复只删除普通笔记本；本地加密目录或无法认证的冲突整份保留。
+		for _, boxID := range stage.Plan.Conflicts {
+			if identities[boxID] == nil || !IsEncryptedBox(boxID) {
+				skipped = append(skipped, boxID)
+			}
+		}
+		sort.Strings(skipped)
+		if removals, err = dataRestoreRemovals(files, skipped); err != nil {
+			return
+		}
 	}
 	var encrypted []string
 	for _, boxID := range stage.Plan.Encrypted {
@@ -445,8 +480,11 @@ func CommitDataImport(id, mode, password string) (skipped []string, err error) {
 	if err = RevokeAllTemplateHTTPPermissions(); err != nil {
 		return
 	}
-	if err = applyDataImport(directory, install, copyDataImportFile); err != nil {
+	if err = applyDataImport(directory, install, copyDataImportFile, removals); err != nil {
 		return
+	}
+	if mode == "mirror" {
+		cleanupEmptyNotebookDirs(removals)
 	}
 	if nc != nil {
 		Conf.m.Lock()
@@ -467,7 +505,7 @@ func stageDataImportFiles(source, target string, skipped []string) error {
 	return archiveWalk(source, func(name, fullPath string) error {
 		lower := strings.ToLower(name)
 		if slices.Contains(skipped, strings.SplitN(name, "/", 2)[0]) || lower == ".siyuan/data-crypto-backup.json" ||
-			lower == ".siyuan/master-password-migration.json" {
+			lower == ".siyuan/master-password-migration.json" || lower == dataRestoreManifestName {
 			return nil
 		}
 		return copyDataImportFile(fullPath, filepath.Join(target, filepath.FromSlash(name)))

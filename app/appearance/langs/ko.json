@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "서버에서 전체 복원",
+	"remoteRestoreTip": "다른 SiYuan 서버에서 전체 스냅숏을 내려받아 이 기기의 데이터를 교체합니다. 서버에 없는 로컬 노트북은 삭제되고, 확인할 수 없는 암호화 노트북은 유지됩니다",
+	"remoteRestoreServer": "서버 주소",
+	"remoteRestoreToken": "API 토큰(선택 사항)",
+	"remoteRestoreStart": "복원 시작",
+	"remoteRestorePreparing": "스냅숏 준비 중...",
+	"remoteRestoreDownloading": "스냅숏 내려받는 중",
+	"remoteRestoreConfirm": "이 작업은 이 기기의 노트북을 서버 스냅숏으로 교체합니다. 계속하기 전에 충돌하는 노트북을 확인하세요",
+	"remoteRestoreDone": "복원 완료",
+	"remoteRestoreKept": "로컬에 유지된 노트북",
 	"offlineCacheStatus": "오프라인 캐시 상태",
 	"offlineReadingTitle": "오프라인에서 읽는 중",
 	"offlineReaderBack": "앱으로 돌아가기",
@@ -3831,6 +3841,9 @@
 		"474": "동기화에 연결된 작업 공간에서는 동기화가 일시 중지된 경우에도 암호화된 노트북 기능을 끌 수 없습니다",
 		"475": "첨부 파일을 공유하지 못했습니다",
 		"476": "갤러리에 저장했습니다",
-		"477": "갤러리에 저장하지 못했습니다"
+		"477": "갤러리에 저장하지 못했습니다",
+		"478": "서버 주소가 올바르지 않습니다. http:// 또는 https://로 시작하는 주소를 입력하세요",
+		"479": "서버에 연결하거나 스냅숏을 내려받지 못했습니다. 주소와 네트워크를 확인하세요",
+		"480": "서버 인증에 실패했습니다. API 토큰을 확인하세요"
 	}
 }

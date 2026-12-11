@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Restaurar todo desde el servidor",
+	"remoteRestoreTip": "Descarga una instantánea completa de otro servidor SiYuan y reemplaza con ella los datos de este dispositivo; los cuadernos locales que no existan en el servidor se eliminan y los cuadernos cifrados que no se puedan verificar se conservan",
+	"remoteRestoreServer": "Dirección del servidor",
+	"remoteRestoreToken": "Token de API (opcional)",
+	"remoteRestoreStart": "Iniciar restauración",
+	"remoteRestorePreparing": "Preparando la instantánea...",
+	"remoteRestoreDownloading": "Descargando la instantánea",
+	"remoteRestoreConfirm": "Esta operación reemplaza los cuadernos de este dispositivo con la instantánea del servidor. Revisa los cuadernos en conflicto antes de continuar",
+	"remoteRestoreDone": "Restauración completada",
+	"remoteRestoreKept": "Cuadernos conservados localmente",
 	"offlineCacheStatus": "Estado de la caché sin conexión",
 	"offlineReadingTitle": "Lectura sin conexión",
 	"offlineReaderBack": "Volver a la aplicación",
@@ -3831,6 +3841,9 @@
 		"474": "No se pueden desactivar los cuadernos cifrados en un espacio de trabajo vinculado a la sincronización, aunque esté en pausa",
 		"475": "No se pudo compartir el archivo adjunto",
 		"476": "Guardado en la galería",
-		"477": "No se pudo guardar en la galería"
+		"477": "No se pudo guardar en la galería",
+		"478": "Dirección del servidor no válida; introduce una dirección que empiece por http:// o https://",
+		"479": "No se pudo conectar con el servidor ni descargar la instantánea; revisa la dirección y la red",
+		"480": "Error de autenticación con el servidor; revisa el token de API"
 	}
 }

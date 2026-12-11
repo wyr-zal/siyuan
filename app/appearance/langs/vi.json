@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Khôi phục toàn bộ từ máy chủ",
+	"remoteRestoreTip": "Tải ảnh chụp toàn bộ từ một máy chủ SiYuan khác và thay thế dữ liệu của thiết bị này bằng ảnh chụp đó; sổ tay cục bộ không có trên máy chủ sẽ bị xóa, sổ tay mã hóa không thể xác minh sẽ được giữ lại",
+	"remoteRestoreServer": "Địa chỉ máy chủ",
+	"remoteRestoreToken": "Mã API (tùy chọn)",
+	"remoteRestoreStart": "Bắt đầu khôi phục",
+	"remoteRestorePreparing": "Đang chuẩn bị ảnh chụp...",
+	"remoteRestoreDownloading": "Đang tải ảnh chụp",
+	"remoteRestoreConfirm": "Thao tác này thay thế sổ tay của thiết bị này bằng ảnh chụp từ máy chủ. Hãy xem các sổ tay xung đột trước khi tiếp tục",
+	"remoteRestoreDone": "Đã khôi phục xong",
+	"remoteRestoreKept": "Sổ tay được giữ lại cục bộ",
 	"offlineCacheStatus": "Trạng thái bộ nhớ đệm ngoại tuyến",
 	"offlineReadingTitle": "Đang đọc ngoại tuyến",
 	"offlineReaderBack": "Quay lại ứng dụng",
@@ -3831,6 +3841,9 @@
 		"474": "Không thể tắt sổ tay mã hóa trong không gian làm việc được liên kết với đồng bộ, kể cả khi đang tạm dừng đồng bộ",
 		"475": "Không thể chia sẻ tệp đính kèm",
 		"476": "Đã lưu vào thư viện ảnh",
-		"477": "Không thể lưu vào thư viện ảnh"
+		"477": "Không thể lưu vào thư viện ảnh",
+		"478": "Địa chỉ máy chủ không hợp lệ; hãy nhập địa chỉ bắt đầu bằng http:// hoặc https://",
+		"479": "Không kết nối được máy chủ hoặc không tải được ảnh chụp; hãy kiểm tra địa chỉ và mạng",
+		"480": "Xác thực với máy chủ thất bại; hãy kiểm tra mã API"
 	}
 }

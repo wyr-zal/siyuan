@@ -6,8 +6,8 @@ import {isMobile} from "../util/functions";
 import type {CommitDataImportRequestInput, DataImportPlan} from "../types/api";
 import {showMessage} from "../dialog/message";
 
-export const needsDataImportPassword = (plan: DataImportPlan, mode: "skip" | "overwrite") =>
-    plan.encrypted.some((id) => mode === "overwrite" || !plan.conflicts.includes(id));
+export const needsDataImportPassword = (plan: DataImportPlan, mode: CommitDataImportRequestInput["mode"]) =>
+    plan.encrypted.some((id) => mode !== "skip" || !plan.conflicts.includes(id));
 
 // 桌面设置与移动端数据迁移共用预检、冲突选择和认证流程。
 export const importDataFile = async (file: File, onComplete?: () => void) => {

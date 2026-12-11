@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Alles van server herstellen",
+	"remoteRestoreTip": "Downloadt een volledige momentopname van een andere SiYuan-server en vervangt daarmee de gegevens van dit apparaat; lokale notitieblokken die op de server ontbreken worden verwijderd, versleutelde notitieblokken die niet geverifieerd kunnen worden blijven behouden",
+	"remoteRestoreServer": "Serveradres",
+	"remoteRestoreToken": "API-token (optioneel)",
+	"remoteRestoreStart": "Herstel starten",
+	"remoteRestorePreparing": "Momentopname voorbereiden...",
+	"remoteRestoreDownloading": "Momentopname downloaden",
+	"remoteRestoreConfirm": "Dit vervangt de notitieblokken van dit apparaat door de momentopname van de server. Controleer de conflicterende notitieblokken voordat je doorgaat",
+	"remoteRestoreDone": "Herstel voltooid",
+	"remoteRestoreKept": "Lokaal behouden notitieblokken",
 	"offlineCacheStatus": "Status van de offlinecache",
 	"offlineReadingTitle": "Offline lezen",
 	"offlineReaderBack": "Terug naar de app",
@@ -3831,6 +3841,9 @@
 		"474": "Versleutelde notitieboeken kunnen niet worden uitgeschakeld in een werkruimte die aan synchronisatie is gekoppeld, ook niet als deze is gepauzeerd",
 		"475": "Bijlage delen mislukt",
 		"476": "Opgeslagen in de galerij",
-		"477": "Opslaan in de galerij is mislukt"
+		"477": "Opslaan in de galerij is mislukt",
+		"478": "Ongeldig serveradres; voer een adres in dat begint met http:// of https://",
+		"479": "Kan geen verbinding maken met de server of de momentopname downloaden; controleer het adres en het netwerk",
+		"480": "Serverauthenticatie mislukt; controleer het API-token"
 	}
 }

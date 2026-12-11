@@ -440,6 +440,20 @@
 			]
 		},
 		{
+			"ID": "20261211115646-gbywk8c",
+			"Type": "NodeParagraph",
+			"Properties": {
+				"id": "20261211115646-gbywk8c",
+				"updated": "20261211115646"
+			},
+			"Children": [
+				{
+					"Type": "NodeText",
+					"Data": "Restore All from Server in the data migration panel downloads a complete snapshot from another SiYuan server and replaces this device's data, which suits a device that should follow the server copy exactly. Enter the server address and, when the target requires one, an API token. Conflicting notebooks are listed before submission; local notebooks absent from the snapshot are deleted, while encrypted notebooks that cannot be verified and conflicting notebooks that cannot be merged are kept. The restore pauses local writes and synchronization until it finishes and reloads the interface afterwards."
+				}
+			]
+		},
+		{
 			"ID": "20261020220502-v98hoer",
 			"Type": "NodeParagraph",
 			"Properties": {

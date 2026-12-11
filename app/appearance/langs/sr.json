@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "Vrati sve sa servera",
+	"remoteRestoreTip": "Preuzima kompletan snimak sa drugog SiYuan servera i njime zamenjuje podatke ovog uređaja; lokalne sveske kojih nema na serveru se brišu, a šifrovane sveske koje nije moguće proveriti ostaju sačuvane",
+	"remoteRestoreServer": "Adresa servera",
+	"remoteRestoreToken": "API token (opciono)",
+	"remoteRestoreStart": "Pokreni vraćanje",
+	"remoteRestorePreparing": "Priprema snimka...",
+	"remoteRestoreDownloading": "Preuzimanje snimka",
+	"remoteRestoreConfirm": "Ova radnja zamenjuje sveske ovog uređaja snimkom sa servera. Proverite sveske u sukobu pre nastavka",
+	"remoteRestoreDone": "Vraćanje je završeno",
+	"remoteRestoreKept": "Sveske zadržane lokalno",
 	"offlineCacheStatus": "Stanje keša za rad van mreže",
 	"offlineReadingTitle": "Čitanje van mreže",
 	"offlineReaderBack": "Повратак у апликацију",
@@ -3831,6 +3841,9 @@
 		"474": "Шифроване бележнице се не могу искључити у радном простору повезаном са синхронизацијом, чак ни када је паузирана",
 		"475": "Дељење прилога није успело",
 		"476": "Сачувано у галерији",
-		"477": "Чување у галерију није успело"
+		"477": "Чување у галерију није успело",
+		"478": "Nevažeća adresa servera; unesite adresu koja počinje sa http:// ili https://",
+		"479": "Povezivanje sa serverom ili preuzimanje snimka nije uspelo; proverite adresu i mrežu",
+		"480": "Autentifikacija na serveru nije uspela; proverite API token"
 	}
 }

@@ -13,6 +13,7 @@ import {syncGuide} from "../../sync/syncGuide";
 import {commandPanel} from "../../boot/globalEvent/command/panel";
 import {openTopBarMenu} from "../../plugin/openTopBarMenu";
 import {openDataMigration} from "../../menus/dataMigration";
+import {openRemoteRestore} from "../../menus/remoteRestore";
 import {openTemplateManager} from "../../template/manager";
 import {isDisabledFeature, isInMobileApp} from "../../protyle/util/compatibility";
 import {getHostCapabilities} from "../../util/hostCapabilities";
@@ -221,6 +222,14 @@ export const MOBILE_MAIN_MENU_GROUPS: IMobileMainMenuGroup[] = [{
         click() {
             closePanel();
             openDataMigration();
+        },
+    }, {
+        id: "menuRemoteRestore",
+        icon: "iconCloud",
+        label: lang("remoteRestore"),
+        click() {
+            closePanel();
+            openRemoteRestore();
         },
     }],
 }, {

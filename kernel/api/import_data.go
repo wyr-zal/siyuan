@@ -28,12 +28,33 @@ var prepareDataImport = contractHandler(apicontract.PrepareDataImport, func(c *g
 var commitDataImport = contractHandler(apicontract.CommitDataImport, func(c *gin.Context, request apicontract.CommitDataImportRequest) apicontract.Response[apicontract.DataImportResult] {
 	util.PushEndlessProgress(model.Conf.Language(73))
 	defer util.ClearPushProgress(100)
-	skipped, err := model.CommitDataImport(request.ID, string(request.Mode), request.Password)
+	var skipped []string
+	var err error
+	if request.Mode == apicontract.DataImportMirror {
+		skipped, err = model.CommitDataRestore(request.ID, request.Password)
+	} else {
+		skipped, err = model.CommitDataImport(request.ID, string(request.Mode), request.Password)
+		if err == nil {
+			model.FullReindexDirect()
+		}
+	}
 	if err != nil {
 		return apicontract.Failure[apicontract.DataImportResult](-1, err.Error())
 	}
-	model.FullReindexDirect()
 	return apicontract.Success(apicontract.DataImportResult{Skipped: skipped})
+})
+
+var prepareDataRestore = contractHandler(apicontract.PrepareDataRestore, func(c *gin.Context, request apicontract.RemoteDataRestoreRequest) apicontract.Response[apicontract.DataImportPlan] {
+	defer util.ClearPushProgress(100)
+	plan, err := model.PrepareRemoteDataRestore(request.URL, request.Token)
+	if err != nil {
+		return apicontract.Failure[apicontract.DataImportPlan](-1, err.Error())
+	}
+	return apicontract.Success(apicontract.DataImportPlan{ID: plan.ID, Conflicts: plan.Conflicts, Encrypted: plan.Encrypted})
+})
+
+var getDataRestoreStatus = contractHandler(apicontract.GetDataRestoreStatus, func(c *gin.Context, request apicontract.EmptyRequest) apicontract.Response[apicontract.DataRestoreStatus] {
+	return apicontract.Success(model.GetDataRestoreStatus())
 })
 
 var cancelDataImport = contractHandler(apicontract.CancelDataImport, func(c *gin.Context, request apicontract.DataImportRequest) apicontract.Response[apicontract.Null] {

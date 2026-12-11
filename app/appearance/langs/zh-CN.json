@@ -1,4 +1,14 @@
 {
+	"remoteRestore": "从服务器全量恢复",
+	"remoteRestoreTip": "从另一套思源服务下载完整快照并替换本机数据；服务器上没有的本地笔记本会被删除，无法验证的加密笔记本会保留",
+	"remoteRestoreServer": "服务器地址",
+	"remoteRestoreToken": "API Token（可选）",
+	"remoteRestoreStart": "开始恢复",
+	"remoteRestorePreparing": "正在准备快照...",
+	"remoteRestoreDownloading": "正在下载快照",
+	"remoteRestoreConfirm": "此操作会用服务器快照替换本机笔记本。继续前请确认冲突的笔记本",
+	"remoteRestoreDone": "恢复完成",
+	"remoteRestoreKept": "本机保留的笔记本",
 	"offlineCacheStatus": "离线缓存状态",
 	"offlineReadingTitle": "离线只读",
 	"offlineReaderBack": "返回应用",
@@ -3831,6 +3841,9 @@
 		"474": "已关联数据同步的工作区不能停用加密笔记本功能，即使同步已暂停",
 		"475": "分享附件失败",
 		"476": "已保存到相册",
-		"477": "保存到相册失败"
+		"477": "保存到相册失败",
+		"478": "服务器地址无效，请输入以 http:// 或 https:// 开头的地址",
+		"479": "连接服务器或下载快照失败，请检查服务器地址和网络",
+		"480": "服务器鉴权失败，请检查 API Token"
 	}
 }

@@ -829,6 +829,12 @@ var CommitDataImport = define[CommitDataImportRequest, DataImportResult]("commit
 // 取消尚未提交的 Data.zip 预检，包括过期预检；不能删除已提交批次的恢复材料。
 var CancelDataImport = define[DataImportRequest, Null]("cancelDataImport", "/api/import/cancelDataImport", AuthenticatedAccess|AdminAccess|WritableAccess, JSONBody, ResponseOptions{}, "POST")
 
+// 从另一套思源服务下载快照包并完成预检，暂存区校验清单后才允许镜像提交。
+var PrepareDataRestore = define[RemoteDataRestoreRequest, DataImportPlan]("prepareDataRestore", "/api/import/prepareDataRestore", AuthenticatedAccess|AdminAccess|WritableAccess, JSONBody, ResponseOptions{}, "POST")
+
+// 返回当前整库恢复的下载或提交状态，供手机端轮询。
+var GetDataRestoreStatus = define[EmptyRequest, DataRestoreStatus]("getDataRestoreStatus", "/api/import/getDataRestoreStatus", AuthenticatedAccess|AdminAccess, NoBody, ResponseOptions{}, "POST")
+
 // 压缩包中的 Markdown 使用与 `/api/import/importStdMd` 相同的标准脚注转换规则。
 // 同样遵循编辑器 mathDelimiterCompatibility 设置，默认识别 \(...\)、\[...\]。
 var ImportZipMd = define[ImportZipMarkdownRequest, Null]("importZipMd", "/api/import/importZipMd", AuthenticatedAccess|AdminAccess|WritableAccess, MultipartBody, ResponseOptions{}, "POST")
@@ -1348,6 +1354,9 @@ var ExportAttributeView = define[ExportAttributeViewRequest, ExportZipData]("exp
 var Export2Liandi = define[ExportIDRequest, Null]("export2Liandi", "/api/export/export2Liandi", AuthenticatedAccess|AdminAccess|WritableAccess, JSONBody, ResponseOptions{}, "POST")
 var ExportDataInFolder = define[ExportFolderRequest, ExportNameData]("exportDataInFolder", "/api/export/exportDataInFolder", AuthenticatedAccess|AdminAccess, JSONBody, ResponseOptions{}, "POST")
 var ExportData = define[EmptyRequest, ExportZipData]("exportData", "/api/export/exportData", AuthenticatedAccess|AdminAccess, NoBody, ResponseOptions{AdditionalCodes: []int{1}}, "POST")
+
+// 导出用于整库恢复的快照包，包内清单记录同一份复制数据的文件大小与 SHA-256。
+var ExportDataSnapshot = define[EmptyRequest, ExportSnapshotData]("exportDataSnapshot", "/api/export/exportDataSnapshot", AuthenticatedAccess|AdminAccess, NoBody, ResponseOptions{AdditionalCodes: []int{1}}, "POST")
 var ExportResources = define[ExportResourcesRequest, ExportPathData]("exportResources", "/api/export/exportResources", AuthenticatedAccess|AdminAccess, JSONBody, ResponseOptions{AdditionalCodes: []int{1}, Text: true}, "POST")
 
 // Markdown 导出按各文档的标题编号开关和编辑器编号格式添加编号，不修改源文档。

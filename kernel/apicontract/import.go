@@ -33,12 +33,29 @@ type DataImportMode string
 const (
 	DataImportSkip      DataImportMode = "skip"
 	DataImportOverwrite DataImportMode = "overwrite"
+	DataImportMirror    DataImportMode = "mirror"
 )
 
 type CommitDataImportRequest struct {
 	ID       string         `json:"id" api:"trim"`
-	Mode     DataImportMode `json:"mode" api:"enum=skip|overwrite"`
+	Mode     DataImportMode `json:"mode" api:"enum=skip|overwrite|mirror"`
 	Password string         `json:"password" api:"optional,trim"`
+}
+
+// RemoteDataRestoreRequest 指向提供 exportDataSnapshot 的另一套思源服务。
+type RemoteDataRestoreRequest struct {
+	URL   string `json:"url" api:"trim"`
+	Token string `json:"token" api:"optional,trim"`
+}
+
+type DataRestoreStatus struct {
+	Phase   string   `json:"phase"`
+	Message string   `json:"message"`
+	Current int64    `json:"current"`
+	Total   int64    `json:"total"`
+	ID      string   `json:"id"`
+	Skipped []string `json:"skipped"`
+	Updated int64    `json:"updated"`
 }
 
 type DataImportResult struct {

@@ -988,7 +988,7 @@ export type CollectionRemovalPreview = { "collections": Array<TagRemovalCollecti
 
 export type CollectionRemovalPreviewRequestInput = { "operations": Array<TransactionOperationRequest | null>; "tagChanges"?: Array<TagRemovalChangeInput | null>; };
 
-export type CommitDataImportRequestInput = { "id": string; "mode": "skip" | "overwrite"; "password"?: string; };
+export type CommitDataImportRequestInput = { "id": string; "mode": "skip" | "overwrite" | "mirror"; "password"?: string; };
 
 export type CommitNotebookArchiveRequestInput = { "id": string; "saved": boolean; };
 
@@ -1069,6 +1069,8 @@ export type DataImportPlan = { "conflicts": Array<string> | null; "encrypted": A
 export type DataImportRequestInput = { "id": string; };
 
 export type DataImportResult = { "skipped": Array<string> | null; };
+
+export type DataRestoreStatus = { "current": number; "id": string; "message": string; "phase": string; "skipped": Array<string> | null; "total": number; "updated": number; };
 
 export type DeleteBlockRequestInput = { "id": string; };
 
@@ -1247,6 +1249,8 @@ export type ExportPreviewHTMLRequestInput = { "addTitle"?: boolean | null; "bloc
 export type ExportRepoFileRequestInput = { "id": string; };
 
 export type ExportResourcesRequestInput = { "name"?: string | null; "paths"?: Array<string> | null; };
+
+export type ExportSnapshotData = { "files": number; "sha256": string; "size": number; "zip": string; };
 
 export type ExportTempContentRequestInput = { "content": string; "id"?: string | null; };
 
@@ -1901,6 +1905,8 @@ export type RefTextQueryRequestInput = { "anchor": string; "notebook"?: string |
 export type RefreshBacklinkRequestInput = { "id": string; };
 
 export type RelinkAssetRequestInput = { "dryRun"?: boolean; "mappings"?: Array<AssetRelinkMappingInput>; "newPath"?: string; "oldPath"?: string; };
+
+export type RemoteDataRestoreRequestInput = { "token"?: string; "url": string; };
 
 export type RemoveAttributeViewBlocksRequestInput = { "avID": string; "srcIDs": Array<string>; };
 
@@ -5580,6 +5586,16 @@ export interface APIPOSTRoutes {
         /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
         authorization?: readonly ["authenticated","admin"];
     };
+    /**
+     * 导出用于整库恢复的快照包，包内清单记录同一份复制数据的文件大小与 SHA-256。
+     */
+    "/api/export/exportDataSnapshot": {
+        request: EmptyRequestInput;
+        response: { "code": 0; "data": ExportSnapshotData; "msg": string; } | { "code": -1 | 1; "data": { "closeTimeout": number; } | null; "msg": string; };
+        body: "none";
+        /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
+        authorization?: readonly ["authenticated","admin"];
+    };
     "/api/export/exportDocx": {
         request: ExportDocxRequestInput;
         response: { "code": 0; "data": ExportPathData; "msg": string; } | { "code": -1 | 1; "data": { "closeTimeout": number; } | null; "msg": string; };
@@ -6589,6 +6605,16 @@ export interface APIPOSTRoutes {
         /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
         authorization?: readonly ["authenticated","admin","writable"];
     };
+    /**
+     * 返回当前整库恢复的下载或提交状态，供手机端轮询。
+     */
+    "/api/import/getDataRestoreStatus": {
+        request: EmptyRequestInput;
+        response: { "code": 0; "data": DataRestoreStatus; "msg": string; } | { "code": -1; "data": { "closeTimeout": number; } | null; "msg": string; };
+        body: "none";
+        /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
+        authorization?: readonly ["authenticated","admin"];
+    };
     "/api/import/getObsidianVaultTask": {
         request: ObsidianTaskRequestInput;
         response: { "code": 0; "data": ObsidianVaultTask | null; "msg": string; } | { "code": -1; "data": { "closeTimeout": number; } | null; "msg": string; };
@@ -6674,6 +6700,16 @@ export interface APIPOSTRoutes {
         request: ImportDataRequestInput;
         response: { "code": 0; "data": DataImportPlan; "msg": string; } | { "code": -1; "data": { "closeTimeout": number; } | null; "msg": string; };
         body: "multipart";
+        /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
+        authorization?: readonly ["authenticated","admin","writable"];
+    };
+    /**
+     * 从另一套思源服务下载快照包并完成预检，暂存区校验清单后才允许镜像提交。
+     */
+    "/api/import/prepareDataRestore": {
+        request: RemoteDataRestoreRequestInput;
+        response: { "code": 0; "data": DataImportPlan; "msg": string; } | { "code": -1; "data": { "closeTimeout": number; } | null; "msg": string; };
+        body: "json";
         /** 服务器路由要求；资源权限与笔记本租约仍由内核校验 */
         authorization?: readonly ["authenticated","admin","writable"];
     };
