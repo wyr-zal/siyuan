@@ -14,6 +14,7 @@ import {pushBack} from "../../util/backForward";
 import {focusBlock, focusByOffset} from "./selection";
 import {hasClosestByAttribute} from "./hasClosest";
 import {preventScroll} from "../scroll/preventScroll";
+import {restoreAnchorScrollTop} from "../scroll/viewportAnchor";
 import {removeLoading} from "../ui/initUI";
 import {isMobile} from "../../util/functions";
 import {foldPassiveType} from "../wysiwyg/renderBacklink";
@@ -705,8 +706,25 @@ export const enableProtyle = (protyle: IProtyle) => {
     hideTooltip();
 };
 
+// 每个编辑器只允许最后一次定位请求继续校准，避免上一文档的定时器断开本文档的 observerLoad。
+const restoreSequences = new WeakMap<IProtyle, number>();
+
+const resolveRestoreScrollTop = (protyle: IProtyle, scrollAttr?: IScrollAttr) => {
+    if (scrollAttr?.anchorId) {
+        const top = restoreAnchorScrollTop(protyle, {id: scrollAttr.anchorId, offset: scrollAttr.anchorOffset || 0});
+        if (typeof top === "number") {
+            return top;
+        }
+    }
+    // 兼容没有锚点的旧位置记录
+    return typeof scrollAttr?.scrollTop === "number" ? scrollAttr.scrollTop : undefined;
+};
+
 const focusElementById = (protyle: IProtyle, action: string[], scrollAttr?: IScrollAttr,
                           scrollPosition?: ScrollLogicalPosition, focusAfterZoom = false, suppressFocus = false) => {
+    const sequence = (restoreSequences.get(protyle) || 0) + 1;
+    restoreSequences.set(protyle, sequence);
+    const savedScrollTop = resolveRestoreScrollTop(protyle, scrollAttr);
     let focusElement: Element;
     if (scrollAttr && scrollAttr.focusId) {
         focusElement = protyle.wysiwyg.element.querySelector(`[data-node-id="${scrollAttr.focusId}"]`);
@@ -754,8 +772,8 @@ const focusElementById = (protyle: IProtyle, action: string[], scrollAttr?: IScr
                 /// #endif
             }, 0);
         }
-        if (scrollAttr && typeof scrollAttr.scrollTop === "number") {
-            protyle.contentElement.scrollTop = scrollAttr.scrollTop;
+        if (typeof savedScrollTop === "number") {
+            protyle.contentElement.scrollTop = savedScrollTop;
         } else if (action.includes(Constants.CB_GET_FOCUS) || action.includes(Constants.CB_GET_SCROLL) ||
             action.includes(Constants.CB_GET_HL) || action.includes(Constants.CB_GET_FOCUSFIRST)) {
             scrollCenter(protyle, visibleMindmap.scrollElement, scrollPosition);
@@ -806,8 +824,8 @@ const focusElementById = (protyle: IProtyle, action: string[], scrollAttr?: IScr
         }
     }
     /// #endif
-    if (hasScrollTop) {
-        protyle.contentElement.scrollTop = scrollAttr.scrollTop;
+    if (typeof savedScrollTop === "number") {
+        protyle.contentElement.scrollTop = savedScrollTop;
     }
     // 下一个请求过来前需断开，否则 observerLoad 重新赋值后无法 disconnect https://ld246.com/article/1704612002446
     protyle.observerLoad?.disconnect();
@@ -849,14 +867,18 @@ const focusElementById = (protyle: IProtyle, action: string[], scrollAttr?: IScr
         }
     }, {capture: true, signal: positioningAbort.signal});
     protyle.observerLoad = new ResizeObserver(() => {
+        if (restoreSequences.get(protyle) !== sequence) {
+            return;
+        }
         if (positioningAbort.signal.aborted) {
             // 用户已主动滚动，停止强制定位并将滚动权交还给用户
             protyle.observerLoad.disconnect();
             protyle.observer.observe(protyle.wysiwyg.element);
             return;
         }
-        if (hasScrollTop) {
-            protyle.contentElement.scrollTop = scrollAttr.scrollTop;
+        const top = resolveRestoreScrollTop(protyle, scrollAttr);
+        if (typeof top === "number") {
+            protyle.contentElement.scrollTop = top;
         }
         if (action.includes(Constants.CB_GET_FOCUS) || action.includes(Constants.CB_GET_HL) || action.includes(Constants.CB_GET_FOCUSFIRST)) {
             if (!hasScrollTop) {
@@ -867,6 +889,9 @@ const focusElementById = (protyle: IProtyle, action: string[], scrollAttr?: IScr
     protyle.observerLoad.observe(protyle.wysiwyg.element);
     protyle.observer.unobserve(protyle.wysiwyg.element);
     setTimeout(() => {
+        if (restoreSequences.get(protyle) !== sequence) {
+            return;
+        }
         protyle.observerLoad.disconnect();
         positioningAbort.abort();
         protyle.observer.observe(protyle.wysiwyg.element);

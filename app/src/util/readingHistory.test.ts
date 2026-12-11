@@ -15,7 +15,10 @@ const compiled = transpileModule(declarations.map(item => item.getText(source).r
 }).outputText;
 
 test("tab visibility changes preserve a scrolled viewport including zero", () => {
-    const protyle = {contentElement: {scrollTop: 1133}} as IProtyle;
+    const protyle = {
+        contentElement: {scrollTop: 1133, getBoundingClientRect: () => ({top: 0, height: 700})},
+        wysiwyg: {element: {children: []}},
+    } as unknown as IProtyle;
     saveTabPosition(protyle);
     protyle.contentElement.scrollTop = 0;
     restoreTabPosition(protyle);

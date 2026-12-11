@@ -7,13 +7,23 @@ import {test} from "node:test";
 import {promisify} from "node:util";
 import {ScriptTarget, transpileModule} from "typescript";
 
-const browserCases = async (source: string, desktopSource: string, reloadSource: string) => {
+const browserCases = async (source: string, desktopSource: string, reloadSource: string, viewportSource: string) => {
     const check: typeof assert = require("node:assert/strict");
     const Constants = {CB_GET_SCROLL: "scroll", CB_GET_HL: "highlight", CB_GET_FOCUS: "focus",
         CB_GET_FOCUSFIRST: "focusFirst", ATTRIBUTE_V_SCROLL: "data-v-scroll"};
+    const anchorHelpers = new Function(viewportSource + "\nreturn {restoreAnchorScrollTop};")() as {
+        restoreAnchorScrollTop: (protyle: IProtyle, anchor: {id: string; offset: number}) => number | undefined;
+    };
+    // 定时器由用例手动触发，验证旧定位请求不会断开新文档的 observerLoad。
+    const timers: Array<() => void> = [];
+    const fakeSetTimeout = (callback: () => void) => {
+        timers.push(callback);
+        return 0;
+    };
     const focusElementById = new Function("Constants", "resolveVisibleListMindmapBlock", "isPhablet",
-        "hasClosestByAttribute", source + "\nreturn focusElementById;")(
-        Constants, (): undefined => undefined, () => false, (): null => null) as (
+        "hasClosestByAttribute", "restoreAnchorScrollTop", "setTimeout", source + "\nreturn focusElementById;")(
+        Constants, (): undefined => undefined, () => false, (): null => null,
+        anchorHelpers.restoreAnchorScrollTop, fakeSetTimeout) as (
         protyle: IProtyle, action: string[], scrollAttr: IScrollAttr) => void;
 
     const host = document.createElement("div");
@@ -21,7 +31,7 @@ const browserCases = async (source: string, desktopSource: string, reloadSource:
     const wysiwyg = document.createElement("div");
     content.style.cssText = "height: 200px; width: 300px; overflow-y: auto";
     wysiwyg.innerHTML = '<div data-node-id="block"><div contenteditable="true">Text</div></div>' +
-        '<div id="spacer" style="height: 800px"></div>';
+        '<div id="spacer" data-node-id="spacer" style="height: 800px"></div>';
     content.append(wysiwyg);
     host.append(content);
     document.body.append(host);
@@ -62,6 +72,32 @@ const browserCases = async (source: string, desktopSource: string, reloadSource:
     spacer.style.height = "804px";
     await new Promise(resolve => setTimeout(resolve, 150));
     check.equal(content.scrollTop, 0, "typing cancels desktop focus compensation");
+
+    content.scrollTop = 100;
+    const viewportTop = content.getBoundingClientRect().top;
+    const anchorOffset = Math.max(viewportTop - spacer.getBoundingClientRect().top, 0);
+    content.scrollTop = 0;
+    focusElementById(protyle, [Constants.CB_GET_SCROLL],
+        {scrollTop: 9999, anchorId: "spacer", anchorOffset} as IScrollAttr);
+    check.ok(Math.abs(content.scrollTop - 100) <= 1, "a stored block anchor wins over a stale pixel position");
+
+    const firstTimerIndex = timers.length;
+    focusElementById(protyle, [Constants.CB_GET_SCROLL], {scrollTop: 221} as IScrollAttr);
+    const staleTimer = timers[firstTimerIndex];
+    focusElementById(protyle, [Constants.CB_GET_SCROLL], {scrollTop: 222} as IScrollAttr);
+    const currentTimer = timers[firstTimerIndex + 1];
+    check.ok(staleTimer && currentTimer, "both positioning requests schedule their settle timer");
+    let disconnects = 0;
+    const currentObserver = protyle.observerLoad;
+    const disconnect = currentObserver.disconnect.bind(currentObserver);
+    currentObserver.disconnect = () => {
+        disconnects++;
+        disconnect();
+    };
+    staleTimer();
+    check.equal(disconnects, 0, "a stale positioning timer leaves the newer observer connected");
+    currentTimer();
+    check.equal(disconnects, 1, "the current positioning timer disconnects its own observer");
 
     const preserveReloadScroll = new Function("Constants", reloadSource + "\nreturn preserveReloadScroll;") as
         (constants: typeof Constants) => (protyle: IProtyle, scrollTop: number) => {
@@ -151,7 +187,7 @@ test("delayed document positioning preserves database state and respects user in
     timeout: 30000,
 }, async () => {
     const source = readFileSync(path.join(__dirname, "onGet.ts"), "utf8");
-    const start = source.indexOf("const focusElementById = ");
+    const start = source.indexOf("const restoreSequences = ");
     const end = source.indexOf("export const setReadonlyByConfig", start);
     assert.ok(start >= 0 && end > start);
     const compiled = transpileModule(source.slice(start, end), {
@@ -170,6 +206,10 @@ test("delayed document positioning preserves database state and respects user in
     const reloadCompiled = transpileModule(reloadSource, {
         compilerOptions: {target: ScriptTarget.ES2021}
     }).outputText;
+    const viewportCompiled = transpileModule(readFileSync(path.join(__dirname, "../scroll/viewportAnchor.ts"), "utf8")
+        .replace(/^export /gm, ""), {
+        compilerOptions: {target: ScriptTarget.ES2021}
+    }).outputText;
     const temporary = mkdtempSync(path.join(tmpdir(), "siyuan-onget-positioning-test-"));
     const script = path.join(temporary, "run.cjs");
     writeFileSync(script, `const {app, BrowserWindow} = require("electron");
@@ -181,7 +221,7 @@ app.whenReady().then(async () => {
         await win.loadURL("data:text/html,<html><body></body></html>");
         console.log(await win.webContents.executeJavaScript(${JSON.stringify("const __name = value => value; (" +
         browserCases.toString() + ")(" + JSON.stringify(compiled) + "," + JSON.stringify(desktopCompiled) + "," +
-        JSON.stringify(reloadCompiled) + ")")}));
+        JSON.stringify(reloadCompiled) + "," + JSON.stringify(viewportCompiled) + ")")}));
         win.destroy();
         app.exit(0);
     } catch (error) {

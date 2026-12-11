@@ -7,6 +7,7 @@ import {
     createSourceFile, forEachChild, isMethodDeclaration, ModuleKind, ScriptTarget, transpileModule,
 } from "typescript";
 import * as scrollRequest from "../protyle/scroll/scrollRequest";
+import * as viewportAnchor from "../protyle/scroll/viewportAnchor";
 
 const constants = {
     LOCAL_FILEPOSITION: "positions", CB_GET_SCROLL: "scroll", CB_GET_HL: "highlight", CB_GET_ALL: "all",
@@ -100,8 +101,10 @@ const setup = (legacy?: IScrollAttr, encrypted = false) => {
         "../../util/pathName": {isEncryptedBox: (id: string) => id === "encrypted-box"},
         "../util/onGet": {onGet},
         "../render/searchMarkRender": {isSupportCSSHL: () => true},
+        "../util/compatibility": {setStorageVal: (_key: string, _value: unknown, callback: () => void) => callback()},
         "./scrollRequest": scrollRequest,
-    });
+        "./viewportAnchor": viewportAnchor,
+    }, {getSelection: () => ({rangeCount: 0})});
     const constructor = execute(constructorSource, {}, {
         ...docPosition, Constants: constants, getDocByScroll: scroll.getDocByScroll,
         fetchPost, onGet, isEncryptedBox: (id: string) => id === "encrypted-box",
@@ -168,7 +171,7 @@ const setup = (legacy?: IScrollAttr, encrypted = false) => {
         await constructor.restore.call({protyle, destroyed, afterOnGet: noop,
             getDoc: (value: IProtyleOptions) => constructor.getDoc.call({protyle, afterOnGet: noop}, value)}, options, options);
     };
-    return {docAttrs, load, loadDesktop, switchRow, requests, rendered, constructed, window, presentation, attributes, bottomBacklink,
+    return {docAttrs, load, loadDesktop, switchRow, requests, rendered, constructed, window, presentation, attributes, bottomBacklink, scroll,
         pauseAttrs: () => { pendingAttrs = new Promise<void>(resolve => { releaseAttrs = resolve; }); },
         releaseAttrs: () => releaseAttrs(),
         get clearedSearchHighlights() { return clearedSearchHighlights; },
@@ -377,6 +380,40 @@ test("mobile bound navigation preserves the visible document until attributes ar
     state.attributes[0](true);
     assert.equal(await switching, true);
     assert.deepEqual(state.presentation, ["attributes", "title", "undo", "document", "show"]);
+});
+
+const stubBlock = (id: string, top: number, bottom: number) => ({
+    getAttribute: () => id,
+    getBoundingClientRect: () => ({top, bottom}),
+});
+const scrollProtyle = (scrollTop: number, visible: boolean, dataScrollTop = "520") => {
+    const first = stubBlock("first", 40, 90);
+    const last = stubBlock("second", 90, 400);
+    return {protyle: {
+        block: {rootID: "root", showAll: false}, notebookId: "box", element: {dataset: {}},
+        wysiwyg: {element: {firstElementChild: first, lastElementChild: last, children: [first, last]}},
+        contentElement: {scrollTop, getAttribute: () => dataScrollTop,
+            getBoundingClientRect: () => ({top: 100, height: visible ? 500 : 0})},
+        toolbar: {range: undefined as Range | undefined},
+    }, first, last};
+};
+
+test("saving a visible document records the top block anchor and preserves a zero top", () => {
+    const state = setup();
+    const {protyle} = scrollProtyle(0, true);
+    const attr = state.scroll.saveScroll(protyle, true);
+    assert.equal(attr.scrollTop, 0);
+    assert.deepEqual([attr.startId, attr.endId, attr.anchorId, attr.anchorOffset],
+        ["first", "second", "second", 10]);
+});
+
+test("saving a hidden tab keeps the last visible position instead of the zero scrollTop", () => {
+    const legacy = position(520, {anchorId: "saved", anchorOffset: 8});
+    const state = setup(legacy);
+    const {protyle} = scrollProtyle(0, false);
+    const attr = state.scroll.saveScroll(protyle, true);
+    assert.equal(attr.scrollTop, 520);
+    assert.deepEqual([attr.anchorId, attr.anchorOffset], ["saved", 8]);
 });
 
 test("mobile failed or superseded attribute preparation cannot replace the current document", async () => {

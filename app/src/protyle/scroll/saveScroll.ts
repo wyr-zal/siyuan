@@ -10,6 +10,7 @@ import {isEncryptedBox} from "../../util/pathName";
 import {getContenteditableElement} from "../wysiwyg/getBlock";
 import {getSavedScrollRange, getScrollRequestParams} from "./scrollRequest";
 import {getSavedTabFocusTarget} from "../util/focusRestore";
+import {collectViewportBlocks, pickViewportAnchor, readProtyleViewportTop} from "./viewportAnchor";
 
 export const saveScroll = (protyle: IProtyle, getObject = false) => {
     if (!protyle.wysiwyg.element.firstElementChild || window.siyuan.config.readonly ||
@@ -17,13 +18,23 @@ export const saveScroll = (protyle: IProtyle, getObject = false) => {
         // 报错或者空白页面
         return undefined;
     }
+    const previous: IScrollAttr | undefined = window.siyuan.storage[Constants.LOCAL_FILEPOSITION][protyle.block.rootID];
+    const viewport = readProtyleViewportTop(protyle);
+    // 隐藏页签的 scrollTop 恒为 0，沿用上次可见时的位置和锚点，避免切走后被清零。
+    const anchor = viewport.visible ?
+        pickViewportAnchor(collectViewportBlocks(protyle.wysiwyg.element), viewport.top) :
+        previous?.anchorId ? {id: previous.anchorId, offset: previous.anchorOffset || 0} : undefined;
+    const scrollTop = viewport.visible ? protyle.contentElement.scrollTop :
+        (typeof previous?.scrollTop === "number" ? previous.scrollTop :
+            parseInt(protyle.contentElement.getAttribute("data-scrolltop")) || 0);
     const attr: IScrollAttr = {
         rootId: protyle.block.rootID,
         ...getSavedScrollRange(
             protyle.wysiwyg.element.firstElementChild.getAttribute("data-node-id"),
             protyle.wysiwyg.element.lastElementChild.getAttribute("data-node-id"),
         ),
-        scrollTop: protyle.contentElement.scrollTop || parseInt(protyle.contentElement.getAttribute("data-scrolltop")) || 0,
+        ...(anchor ? {anchorId: anchor.id, anchorOffset: anchor.offset} : {}),
+        scrollTop,
     };
     let range: Range;
     if (getSelection().rangeCount > 0) {

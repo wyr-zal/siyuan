@@ -404,6 +404,10 @@ interface IScrollAttr {
     startId?: string,
     endId?: string
     scrollTop?: number,
+    /** 视口顶部第一个块的 ID，用于避免排版变化导致像素位置漂移 */
+    anchorId?: string,
+    /** 视口顶部相对该块顶部的偏移 */
+    anchorOffset?: number,
     focusId?: string,
     focusStart?: number
     focusEnd?: number

@@ -678,15 +678,15 @@ export class Wnd {
         let isInitActive = false;
         // 显示相邻页签会改变源页签的高度，并触发浏览器原生滚动锚定。
         // 在改变任何页签可见性前保存离开页签的阅读位置。
-        if (isPhablet()) {
-            this.children.forEach(item => {
-                if (target !== item.headElement && item.model instanceof Editor &&
-                    !item.panelElement.classList.contains("fn__none")) {
-                    saveTabPosition(item.model.editor.protyle);
+        this.children.forEach(item => {
+            if (target !== item.headElement && item.model instanceof Editor &&
+                !item.panelElement.classList.contains("fn__none")) {
+                saveTabPosition(item.model.editor.protyle);
+                if (isPhablet()) {
                     saveBackScroll(item.model.editor.protyle);
                 }
-            });
-        }
+            }
+        });
         this.children.forEach((item) => {
             if (target === item.headElement) {
                 if (item.headElement && item.headElement.classList.contains("fn__none")) {
@@ -706,7 +706,7 @@ export class Wnd {
                         }
                     }
                     item.panelElement.classList.remove("fn__none");
-                    if (isPhablet() && item.model instanceof Editor) {
+                    if (item.model instanceof Editor) {
                         restoreTabPosition(item.model.editor.protyle);
                     }
                 }
